@@ -623,7 +623,8 @@ body.intro-on .topbar, body.intro-on .panel, body.intro-on .hud-foot, body.intro
   .about-card { padding: 22px 18px; }
   .intro-ctas { flex-direction: column; align-items: stretch; }
   .intro-ctas .btn { width: 100%; }
-  .intro { padding-bottom: calc(5vh + var(--safe-b)); }
+  .intro { padding-bottom: calc(5vh + var(--safe-b)); background: linear-gradient(180deg, rgba(3,5,10,.05) 0%, rgba(3,5,10,.55) 30%, rgba(3,5,10,.92) 48%, rgba(3,5,10,.97) 100%); }
+  .intro-eyebrow { font-size: 10px; letter-spacing: .14em; }
   .intro-modes { gap: 8px; margin-bottom: 20px; }
   .im { padding: 11px 12px; }
   .intro-word { margin: 12px 0 6px; }

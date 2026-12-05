@@ -1,11 +1,11 @@
 // The globe: MapLibre GL in globe projection. Owns every map layer and turns clicks into
 // plain callbacks, so the rest of the app never touches MapLibre directly.
 
-import { BASES, OVERLAYS, gibsTiles, cat } from './data.js?v=20';
-import { THEMES } from './sites.js?v=20';
-import { nightGeoJSON, subsolar } from './sun.js?v=20';
-import { registerNight, nightTiles } from './night.js?v=20';
-import { loadFleet, positionAt, groundTrack } from './satellites.js?v=20';
+import { BASES, OVERLAYS, gibsTiles, cat } from './data.js?v=21';
+import { THEMES } from './sites.js?v=21';
+import { nightGeoJSON, subsolar } from './sun.js?v=21';
+import { registerNight, nightTiles } from './night.js?v=21';
+import { loadFleet, positionAt, groundTrack } from './satellites.js?v=21';
 
 /** A colour pushed toward white, for the hot core of an event's light. */
 function lighten(hex, k = 0.55) {

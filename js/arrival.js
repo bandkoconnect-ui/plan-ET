@@ -2,7 +2,7 @@
 // planet, then one typed headline. Cheap to draw: one 2D canvas and CSS opacity/transform only.
 // The globe never flies across the planet; it is loaded at its final view behind the warp.
 
-import { h } from './dom.js?v=20';
+import { h } from './dom.js?v=21';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
