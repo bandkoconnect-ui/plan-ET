@@ -1,8 +1,8 @@
 // LIVE mode: the planet's newsroom. A status header, category vitals, a time window and a
 // feed grouped like news. Plus the Event Brief that opens when an event is chosen.
 
-import { h, clear, icon } from './dom.js?v=8';
-import { cat, relTime, longDate, fmtCoord, notesFor, snapshot, spanFor, sourceName, liveViewers, worldview, DAY } from './data.js?v=8';
+import { h, clear, icon } from './dom.js?v=9';
+import { cat, relTime, longDate, fmtCoord, notesFor, snapshot, spanFor, sourceName, liveViewers, worldview, DAY, todayIso, daysAgoIso } from './data.js?v=9';
 
 export const WINDOWS = [
   { id: '2', label: '48 h', days: 2 },
@@ -138,7 +138,7 @@ export function renderBrief(root, e, actions) {
 
   const frame = (date, label) => {
     const img = h('img', { alt: `Satellite image of ${e.title} on ${longDate(date)}`, loading: 'lazy', src: snapshot({ lat: e.lat, lng: e.lng, date, spanKm: span, w: 560, h: 360 }) });
-    const fig = h('figure', { class: 'frame shimmer' }, img, h('figcaption', { class: 'mono' }, h('span', {}, label), h('span', {}, longDate(date))));
+    const fig = h('figure', { class: 'frame shimmer' }, img, h('figcaption', { class: 'mono' }, h('span', {}, label), h('span', {}, longDate(date >= todayIso() ? daysAgoIso(1) : date))));
     img.addEventListener('load', () => fig.classList.remove('shimmer'));
     img.addEventListener('error', () => { fig.classList.remove('shimmer'); fig.classList.add('broken'); });
     return fig;
