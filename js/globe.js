@@ -1,9 +1,9 @@
 // The globe: MapLibre GL in globe projection. Owns every map layer and turns clicks into
 // plain callbacks, so the rest of the app never touches MapLibre directly.
 
-import { BASES, OVERLAYS, gibsTiles, cat } from './data.js';
-import { THEMES } from './sites.js';
-import { nightGeoJSON } from './sun.js';
+import { BASES, OVERLAYS, gibsTiles, cat } from './data.js?v=4';
+import { THEMES } from './sites.js?v=4';
+import { nightGeoJSON } from './sun.js?v=4';
 
 const ESRI_IMAGERY = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 const ESRI_LABELS = 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}';
