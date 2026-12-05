@@ -4,7 +4,7 @@
 //
 // Tiles are made in the browser from NASA GIBS images; nothing is precomputed or invented.
 
-import { subsolar } from './sun.js?v=15';
+import { subsolar } from './sun.js?v=16';
 
 const LIGHTS = 'https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=VIIRS_Black_Marble&STYLES=&SRS=EPSG:3857&WIDTH=256&HEIGHT=256&FORMAT=image/png&TIME=2016-01-01&BBOX=';
 const R = 6378137;
@@ -67,10 +67,20 @@ async function makeTile(z, x, y, when, signal) {
       const res = await fetch(LIGHTS + tileBounds(z, x, y).map((v) => v.toFixed(1)).join(','), { signal });
       if (res.ok) {
         const bmp = await createImageBitmap(await res.blob());
-        lg.globalCompositeOperation = 'lighter';
-        lg.globalAlpha = 0.95;
-        lg.drawImage(bmp, 0, 0, 256, 256);
-        lg.globalAlpha = 1;
+        // Keep only the lights: NASA's night image has a blue-grey ground we must not add.
+        const lc = new OffscreenCanvas(256, 256);
+        const lcx = lc.getContext('2d');
+        lcx.drawImage(bmp, 0, 0, 256, 256);
+        const px = lcx.getImageData(0, 0, 256, 256);
+        const d = px.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const warm = Math.min(d[i], d[i + 1]) - d[i + 2] * 0.35; // lights are yellow-white, the ground is blue
+          const lum = Math.max(d[i], d[i + 1], d[i + 2]);
+          const a = Math.max(0, Math.min(1, (Math.max(warm, lum - 150) - 40) / 110));
+          d[i] = 255; d[i + 1] = 206; d[i + 2] = 128; d[i + 3] = Math.round(a * 255);
+        }
+        lcx.putImageData(px, 0, 0);
+        lg.drawImage(lc, 0, 0);
       }
     } catch (err) { if (signal?.aborted) throw err; /* lights are a bonus; darkness still draws */ }
     lg.globalCompositeOperation = 'destination-in';
