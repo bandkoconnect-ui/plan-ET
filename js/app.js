@@ -2,13 +2,13 @@
 // Every way of choosing something (pin, list, search, link, ticker) goes through
 // selectEvent / openSite, so the globe, panels and address bar always agree.
 
-import { h, clear, icon, $ } from './dom.js?v=13';
-import { loadEvents, cat, relTime, fmtCoord, snapshot, spanFor, daysAgoIso, BASES, OVERLAYS } from './data.js?v=13';
-import { SITES, THEMES, siteYears } from './sites.js?v=13';
-import { Sheet, isPhone } from './sheet.js?v=13';
-import { Globe } from './globe.js?v=13';
-import { renderLivePanel, renderBrief, renderTicker, filterEvents } from './live.js?v=13';
-import { renderWatchPanel, Viewer, pickClearDay } from './watch.js?v=13';
+import { h, clear, icon, $ } from './dom.js?v=14';
+import { loadEvents, cat, relTime, fmtCoord, snapshot, spanFor, daysAgoIso, BASES, OVERLAYS } from './data.js?v=14';
+import { SITES, THEMES, siteYears } from './sites.js?v=14';
+import { Sheet, isPhone } from './sheet.js?v=14';
+import { Globe } from './globe.js?v=14';
+import { renderLivePanel, renderBrief, renderTicker, filterEvents } from './live.js?v=14';
+import { renderWatchPanel, Viewer, pickClearDay } from './watch.js?v=14';
 
 const STORE_KEY = 'planet-v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); } catch { return {}; } };
@@ -89,6 +89,8 @@ const globe = window.maplibregl ? new Globe($('#globe'), {
   onEmpty: (ll) => showPlace({ lng: ll.lng, lat: ll.lat, name: null }),
   onMove: (ll) => { el.coords.textContent = fmtCoord(ll.lat, ll.lng); },
   onHover: (id, pt) => showTip(id, pt),
+  onSatellite: (sat) => showSatellite(sat),
+  onArrived: () => { document.body.classList.remove('arriving'); if (!state.selectedId && !state.openId) globe.startSpin(); },
   onTileError: (id) => {
     const def = [...BASES, ...OVERLAYS].find((d) => `gibs-${d.id}` === id);
     if (def) toast(`${def.label}: NASA has no imagery for this layer right now.`);
@@ -332,6 +334,43 @@ function addMine(p) {
   toast('Added to your places. It is saved in this browser.');
 }
 
+/* ---------- satellite card ---------- */
+
+let satTimer = null;
+function showSatellite(sat) {
+  hidePicker();
+  state.place = null;
+  globe?.setPlace(null);
+  const stats = h('div', { class: 'stats sat-stats' });
+  const fill = () => {
+    const p = sat.now;
+    clear(stats).append(
+      h('div', { class: 'stat' }, h('span', { class: 'stat-l mono' }, 'Altitude'), h('span', { class: 'stat-v mono' }, p ? `${Math.round(p.altKm)} km` : '—')),
+      h('div', { class: 'stat' }, h('span', { class: 'stat-l mono' }, 'Speed'), h('span', { class: 'stat-v mono' }, p && p.speedKms ? `${p.speedKms.toFixed(1)} km/s` : '—')),
+      h('div', { class: 'stat' }, h('span', { class: 'stat-l mono' }, 'Over'), h('span', { class: 'stat-v mono' }, p ? fmtCoord(p.lat, p.lng) : '—')),
+      h('div', { class: 'stat' }, h('span', { class: 'stat-l mono' }, 'One orbit'), h('span', { class: 'stat-v mono' }, sat.rec ? `${Math.round((2 * Math.PI) / sat.rec.no)} min` : '—'))
+    );
+  };
+  fill();
+  clearInterval(satTimer);
+  satTimer = setInterval(fill, 1000);
+  clear(el.place).append(
+    h('button', { class: 'icon-btn pc-close', 'aria-label': 'Close', onclick: hidePlace }, icon('close')),
+    h('div', { class: 'pc-body sat-body', style: { '--c': sat.color } },
+      h('div', { class: 'eyebrow' }, h('span', { class: 'sat-pip' }), `Satellite · ${sat.instrument}`),
+      h('div', { class: 'pc-name sat-name' }, sat.name),
+      h('p', { class: 'sc-region' }, sat.role),
+      stats,
+      h('p', { class: 'fine' }, sat.live ? 'Orbit from CelesTrak’s public element sets, computed live in your browser.' : 'Orbit from a saved copy of public element sets (CelesTrak was unreachable).'),
+      h('div', { class: 'pc-actions' },
+        h('button', { class: 'btn primary', onclick: () => { const p = sat.now; if (p) globe?.flyTo(p.lng, p.lat, 3.2); } }, icon('target'), 'Fly to it')
+      )
+    )
+  );
+  el.place.hidden = false;
+  updatePadding();
+}
+
 /** For places people add, find the clearest day automatically, then refresh what is on screen. */
 async function autoClear(site) {
   const md = await pickClearDay(site);
@@ -382,6 +421,7 @@ function showPlace(p) {
 }
 
 function hidePlace() {
+  clearInterval(satTimer);
   state.place = null;
   el.place.hidden = true;
   globe?.setPlace(null);
@@ -654,7 +694,11 @@ async function boot() {
   OVERLAYS.forEach((o) => globe?.setOverlay(o.id, state.overlays.has(o.id)));
   globe?.setSites(allSites());
   updatePadding();
-  if (globe && !(route.kind && route.id)) globe.ready.then(() => globe.startSpin());
+  if (globe && !(route.kind && route.id)) {
+    document.body.classList.add('arriving');
+    globe.ready.then(() => globe.arrive());
+    setTimeout(() => document.body.classList.remove('arriving'), 7000);
+  }
 
   sheetVar();
   if (route.mode === 'watch' && route.kind === 'p' && route.id) {

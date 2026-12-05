@@ -1,8 +1,8 @@
 // LIVE mode: the planet's newsroom. A status header, category vitals, a time window and a
 // feed grouped like news. Plus the Event Brief that opens when an event is chosen.
 
-import { h, clear, icon } from './dom.js?v=13';
-import { cat, relTime, longDate, fmtCoord, notesFor, snapshot, spanFor, sourceName, liveViewers, worldview, DAY, todayIso, daysAgoIso, eventLayerFor } from './data.js?v=13';
+import { h, clear, icon } from './dom.js?v=14';
+import { cat, relTime, longDate, fmtCoord, notesFor, snapshot, spanFor, sourceName, liveViewers, worldview, DAY, todayIso, daysAgoIso, eventLayerFor } from './data.js?v=14';
 
 export const WINDOWS = [
   { id: '2', label: '48 h', days: 2 },
@@ -33,7 +33,7 @@ export function renderLivePanel(root, state, actions) {
     h('div', { class: 'panel-head' },
       h('div', { class: 'eyebrow' }, h('span', { class: `live-dot${state.cached || state.loadError ? ' off' : ''}` }), 'Earth · right now'),
       h('div', { class: 'big-count' },
-        h('span', { class: 'num' }, state.loading ? '—' : String(inWindow.length)),
+        countUp(h('span', { class: 'num' }, state.loading ? '—' : String(inWindow.length)), state.loading ? null : inWindow.length),
         h('span', { class: 'num-label' }, inWindow.length === 1 ? 'active event' : 'active events', h('br'), h('span', { class: 'dim' }, windowText(state.windowId)))
       ),
       h('div', { class: 'status mono' }, status)
@@ -119,6 +119,23 @@ function topStory(list) {
   const fresh = list.filter((e) => Date.now() - new Date(e.last).getTime() < 3 * DAY);
   const pool = fresh.length ? fresh : list.slice(0, 5);
   return pool.slice().sort((a, b) => (WEIGHT[b.catId] || 1) - (WEIGHT[a.catId] || 1) || b.track.length - a.track.length || b.last.localeCompare(a.last))[0] || null;
+}
+
+const counted = new Set();
+/** The big number counts up the first time each value appears. */
+function countUp(el, n) {
+  if (n === null || counted.has(n) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { if (n !== null) counted.add(n); return el; }
+  counted.add(n);
+  const t0 = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, (now - t0) / 1400);
+    el.textContent = String(Math.round(n * (1 - Math.pow(1 - t, 3))));
+    if (t < 1 && el.isConnected) requestAnimationFrame(step);
+    else el.textContent = String(n);
+  };
+  el.textContent = '0';
+  requestAnimationFrame(step);
+  return el;
 }
 
 function windowText(id) {

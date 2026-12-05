@@ -178,10 +178,11 @@ export const BASES = [
 ];
 
 export const OVERLAYS = [
-  { id: 'night-shade', label: 'Day & night', detail: 'Where the Sun is up, right now', on: true },
+  { id: 'night-shade', label: 'Day & night', detail: 'Real darkness and city lights where the Sun has set', on: true },
   { id: 'fires', label: 'Active fires', detail: 'Heat detections, last day · MODIS', gibs: 'MODIS_Terra_Thermal_Anomalies_All', time: () => daysAgoIso(1), opacity: 1 },
   { id: 'rain', label: 'Rainfall', detail: 'Satellite rain estimate · NASA IMERG', gibs: 'IMERG_Precipitation_Rate', time: () => daysAgoIso(1), opacity: 0.75 },
   { id: 'green', label: 'Vegetation', detail: 'How green the land is · MODIS NDVI', gibs: 'MODIS_Terra_NDVI_8Day', time: () => daysAgoIso(12), opacity: 0.7 },
+  { id: 'sats', label: 'Satellites', detail: 'Live positions of the imaging satellites', on: true },
   { id: 'labels', label: 'Place names', detail: 'Borders and places · Esri', on: true }
 ];
 

@@ -627,6 +627,34 @@ body.intro-on .topbar, body.intro-on .panel, body.intro-on .hud-foot, body.intro
   .story-media { aspect-ratio: 16/7; }
 }
 
+
+/* ---------- wow round: satellites, arrival ---------- */
+
+.sat-marker { display: flex; align-items: center; gap: 7px; padding: 0; background: none; border: 0; cursor: pointer; }
+.sat-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 25%, transparent), 0 0 14px var(--c); animation: satBlink 2.4s ease-in-out infinite; }
+@keyframes satBlink { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--c) 10%, transparent), 0 0 22px var(--c); } }
+.sat-label { font: 500 10.5px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--c); padding: 4px 7px; border-radius: 5px; background: rgba(3,5,10,.62); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); white-space: nowrap; backdrop-filter: blur(4px); }
+.sat-marker:hover .sat-label { background: rgba(3,5,10,.9); color: #fff; }
+.sat-body .eyebrow { color: var(--c); }
+.sat-pip { width: 7px; height: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); }
+.sat-name { font-size: 26px; letter-spacing: .04em; margin-top: 8px; }
+.sat-stats { margin: 14px 0 6px; }
+.sat-stats .stat-v { font-size: 13px; }
+
+/* Arrival: the console assembles itself while the planet drifts in. */
+@keyframes hudIn { from { opacity: 0; transform: translateY(-10px); filter: blur(4px); } }
+@keyframes hudUp { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } }
+@keyframes panelIn { from { opacity: 0; transform: translateX(-24px); clip-path: inset(0 100% 0 0); } }
+@keyframes scan { 0% { transform: translateY(-10vh); opacity: 0; } 10% { opacity: .9; } 100% { transform: translateY(110vh); opacity: 0; } }
+body.arriving .topbar { animation: hudIn .9s cubic-bezier(.2,.8,.2,1) 2.4s both; }
+body.arriving .panel { animation: panelIn 1.1s cubic-bezier(.2,.8,.2,1) 3s both; }
+body.arriving .hud-foot, body.arriving .map-ctrls { animation: hudUp .9s cubic-bezier(.2,.8,.2,1) 3.5s both; }
+body.arriving::after { content: ''; position: fixed; left: 0; right: 0; top: 0; height: 2px; z-index: 60; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(92,225,230,.9) 30%, rgba(255,181,71,.9) 70%, transparent); box-shadow: 0 0 24px rgba(92,225,230,.6); animation: scan 2.2s ease-in .6s both; }
+@media (max-width: 760px) {
+  body.arriving .panel { animation: hudUp 1s cubic-bezier(.2,.8,.2,1) 3s both; }
+  .sat-label { font-size: 9.5px; padding: 3px 5px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .ticker-track { animation: none; }
