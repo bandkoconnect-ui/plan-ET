@@ -15,16 +15,23 @@ export function subsolar(date = new Date()) {
   return { lat: dec / RAD, lng };
 }
 
-/** GeoJSON polygon of the night side. */
+/**
+ * GeoJSON of the night side. Built as narrow longitude strips (each from the terminator to
+ * the dark pole), because one polygon spanning the whole world is clipped wrongly by the
+ * map's tiler and shows up as a straight-edged wedge.
+ */
 export function nightGeoJSON(date = new Date()) {
   const sun = subsolar(date);
   const t = Math.abs(sun.lat) < 1e-4 ? 1e-4 : Math.tan(sun.lat * RAD);
-  const ring = [];
-  for (let lng = -180; lng <= 180; lng += 2) {
-    const lat = Math.atan(-Math.cos((lng - sun.lng) * RAD) / t) / RAD;
-    ring.push([lng, Math.max(-85, Math.min(85, lat))]);
-  }
   const pole = sun.lat >= 0 ? -85 : 85;
-  ring.push([180, pole], [-180, pole], ring[0]);
-  return { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } }] };
+  const latAt = (lng) => Math.max(-85, Math.min(85, Math.atan(-Math.cos((lng - sun.lng) * RAD) / t) / RAD));
+  const features = [];
+  const STRIP = 30;
+  for (let a = -180; a < 180; a += STRIP) {
+    const edge = [];
+    for (let lng = a; lng <= a + STRIP + 1e-9; lng += 1) edge.push([lng, latAt(lng)]);
+    const ring = [...edge, [a + STRIP, pole], [a, pole], edge[0]];
+    features.push({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [ring] } });
+  }
+  return { type: 'FeatureCollection', features };
 }
