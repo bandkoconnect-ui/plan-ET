@@ -2,13 +2,13 @@
 // Every way of choosing something (pin, list, search, link, ticker) goes through
 // selectEvent / openSite, so the globe, panels and address bar always agree.
 
-import { h, clear, icon, $ } from './dom.js?v=6';
-import { loadEvents, cat, relTime, fmtCoord, snapshot, spanFor, daysAgoIso, BASES, OVERLAYS } from './data.js?v=6';
-import { SITES, THEMES, siteYears } from './sites.js?v=6';
-import { Sheet, isPhone } from './sheet.js?v=6';
-import { Globe } from './globe.js?v=6';
-import { renderLivePanel, renderBrief, renderTicker, filterEvents } from './live.js?v=6';
-import { renderWatchPanel, Viewer } from './watch.js?v=6';
+import { h, clear, icon, $ } from './dom.js?v=7';
+import { loadEvents, cat, relTime, fmtCoord, snapshot, spanFor, daysAgoIso, BASES, OVERLAYS } from './data.js?v=7';
+import { SITES, THEMES, siteYears } from './sites.js?v=7';
+import { Sheet, isPhone } from './sheet.js?v=7';
+import { Globe } from './globe.js?v=7';
+import { renderLivePanel, renderBrief, renderTicker, filterEvents } from './live.js?v=7';
+import { renderWatchPanel, Viewer } from './watch.js?v=7';
 
 const STORE_KEY = 'planet-v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); } catch { return {}; } };
@@ -615,6 +615,15 @@ document.addEventListener('keydown', (ev) => {
   if (ev.key === 'w' || ev.key === 'W') setMode('watch');
 });
 window.addEventListener('resize', updatePadding);
+// Back/forward and pasted links: follow the address bar.
+window.addEventListener('hashchange', () => {
+  const r = readHash();
+  if (r.mode === 'live') {
+    if (r.kind === 'e' && r.id && r.id !== state.selectedId) selectEvent(r.id, { write: false });
+    else if (!r.id) { setMode('live', { silent: true }); if (state.selectedId) closeBrief({ keepHash: true }); }
+  } else if (r.kind === 's' && r.id && r.id !== state.openId) focusSite(r.id, { write: false });
+  else if (!r.id && state.mode !== 'watch') setMode('watch', { silent: true });
+});
 
 /* ---------- boot ---------- */
 
