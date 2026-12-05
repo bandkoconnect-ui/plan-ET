@@ -1,8 +1,8 @@
 // LIVE mode: the planet's newsroom. A status header, category vitals, a time window and a
 // feed grouped like news. Plus the Event Brief that opens when an event is chosen.
 
-import { h, clear, icon } from './dom.js?v=9';
-import { cat, relTime, longDate, fmtCoord, notesFor, snapshot, spanFor, sourceName, liveViewers, worldview, DAY, todayIso, daysAgoIso } from './data.js?v=9';
+import { h, clear, icon } from './dom.js?v=10';
+import { cat, relTime, longDate, fmtCoord, notesFor, snapshot, spanFor, sourceName, liveViewers, worldview, DAY, todayIso, daysAgoIso, eventLayerFor } from './data.js?v=10';
 
 export const WINDOWS = [
   { id: '2', label: '48 h', days: 2 },
@@ -53,7 +53,7 @@ export function renderLivePanel(root, state, actions) {
   const top = topStory(shown);
   if (top) {
     const c = cat(top.catId);
-    const img = h('img', { alt: '', loading: 'lazy', src: snapshot({ lat: top.lat, lng: top.lng, date: top.last.slice(0, 10), spanKm: spanFor(top.catId), w: 640, h: 300 }) });
+    const img = h('img', { alt: '', loading: 'lazy', src: snapshot({ lat: top.lat, lng: top.lng, date: top.last.slice(0, 10), spanKm: spanFor(top.catId), w: 640, h: 300, layer: eventLayerFor(top.last.slice(0, 10)) }) });
     const media = h('span', { class: 'story-media shimmer' }, img);
     img.addEventListener('load', () => media.classList.remove('shimmer'));
     img.addEventListener('error', () => { media.classList.remove('shimmer'); media.classList.add('broken'); });
@@ -137,7 +137,7 @@ export function renderBrief(root, e, actions) {
   const lastDay = e.last.slice(0, 10);
 
   const frame = (date, label) => {
-    const img = h('img', { alt: `Satellite image of ${e.title} on ${longDate(date)}`, loading: 'lazy', src: snapshot({ lat: e.lat, lng: e.lng, date, spanKm: span, w: 560, h: 360 }) });
+    const img = h('img', { alt: `Satellite image of ${e.title} on ${longDate(date)}`, loading: 'lazy', src: snapshot({ lat: e.lat, lng: e.lng, date, spanKm: span, w: 560, h: 360, layer: eventLayerFor(date) }) });
     const fig = h('figure', { class: 'frame shimmer' }, img, h('figcaption', { class: 'mono' }, h('span', {}, label), h('span', {}, longDate(date >= todayIso() ? daysAgoIso(1) : date))));
     img.addEventListener('load', () => fig.classList.remove('shimmer'));
     img.addEventListener('error', () => { fig.classList.remove('shimmer'); fig.classList.add('broken'); });
@@ -165,7 +165,7 @@ export function renderBrief(root, e, actions) {
         firstDay !== lastDay ? frame(firstDay, 'DAY ONE') : null,
         frame(lastDay, 'LATEST')
       ),
-      h('p', { class: 'fine' }, 'NASA MODIS Terra, about 250 m per pixel. Daily images can be cloudy or have gaps.'),
+      h('p', { class: 'fine' }, 'NASA VIIRS daily true colour, about 375 m per pixel. Images can be cloudy, and smoke or night can hide the ground.'),
 
       section('What satellites show', h('p', {}, n.sees)),
       section('Not known yet', h('ul', { class: 'unknowns' }, n.unknown.map((u) => h('li', {}, u)))),

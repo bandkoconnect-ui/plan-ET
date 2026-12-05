@@ -142,6 +142,10 @@ const my = (lat) => R * Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(
 
 /** One still satellite image centred on a point, spanning about spanKm on the ground.
  *  Today's daily composite is still being built, so today falls back to yesterday. */
+/** Daily imagery for live events: VIIRS has no gaps at the equator (MODIS does). */
+export const EVENT_LAYER = 'VIIRS_SNPP_CorrectedReflectance_TrueColor';
+export const eventLayerFor = (date) => (date >= '2016-01-01' ? EVENT_LAYER : 'MODIS_Terra_CorrectedReflectance_TrueColor');
+
 export function snapshot({ lat, lng, date, spanKm = 200, w = 640, h = 400, layer = 'MODIS_Terra_CorrectedReflectance_TrueColor' }) {
   const stretch = 1 / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
   const hw = (spanKm * 1000 * stretch) / 2;
