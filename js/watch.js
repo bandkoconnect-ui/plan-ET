@@ -1,9 +1,9 @@
 // WATCH mode: slow change over years. A list of watch sites by theme, and the Viewer:
 // a before/after swipe and a year-by-year time-lapse from NASA's daily imagery.
 
-import { h, clear, icon } from './dom.js?v=16';
-import { snapshot, longDate, fmtCoord, worldview } from './data.js?v=16';
-import { THEMES, siteYears, shiftMd } from './sites.js?v=16';
+import { h, clear, icon } from './dom.js?v=17';
+import { snapshot, longDate, fmtCoord, worldview } from './data.js?v=17';
+import { THEMES, siteYears, shiftMd } from './sites.js?v=17';
 
 const THEME_ACTS = {
   forests: ['Choose wood and paper with credible forest certification', 'Eat less beef: cattle ranching is a leading driver of Amazon clearing', 'Back groups defending Indigenous land rights, which keep forests standing'],

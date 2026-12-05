@@ -1,11 +1,11 @@
 // The globe: MapLibre GL in globe projection. Owns every map layer and turns clicks into
 // plain callbacks, so the rest of the app never touches MapLibre directly.
 
-import { BASES, OVERLAYS, gibsTiles, cat } from './data.js?v=16';
-import { THEMES } from './sites.js?v=16';
-import { nightGeoJSON, subsolar } from './sun.js?v=16';
-import { registerNight, nightTiles } from './night.js?v=16';
-import { loadFleet, positionAt, groundTrack } from './satellites.js?v=16';
+import { BASES, OVERLAYS, gibsTiles, cat } from './data.js?v=17';
+import { THEMES } from './sites.js?v=17';
+import { nightGeoJSON, subsolar } from './sun.js?v=17';
+import { registerNight, nightTiles } from './night.js?v=17';
+import { loadFleet, positionAt, groundTrack } from './satellites.js?v=17';
 
 /** A colour pushed toward white, for the hot core of an event's light. */
 function lighten(hex, k = 0.55) {
@@ -214,7 +214,7 @@ export class Globe {
         // Each light breathes at its own pace; fires flicker fast and unevenly.
         const T = now / 1000;
         const wave = ['+', 0.62, ['*', 0.22, ['sin', ['+', ['*', T, ['get', 'sp']], ['get', 'ph']]]], ['*', 0.16, ['sin', ['+', ['*', T, ['*', 2.7, ['get', 'sp']]], ['*', 1.7, ['get', 'ph']]]]]];
-        if (!this.lastFlicker || now - this.lastFlicker > 60) {
+        if ((!this.lastFlicker || now - this.lastFlicker > 90) && !m.isMoving()) {
           this.lastFlicker = now;
           m.setPaintProperty('ev-glow', 'circle-opacity', ['*', 0.42, wave]);
           m.setPaintProperty('ev-heat', 'circle-opacity', ['*', 0.85, wave]);
@@ -362,24 +362,21 @@ export class Globe {
     }
   }
 
-  /** Cinematic arrival: drift in from deep space and settle on the home view. */
-  arrive({ duration = 5200 } = {}) {
-    if (reducedMotion()) return;
+  /** Arrival, part 1: sit at the final view, slightly pulled back, and load it behind the warp. */
+  prepareArrival() {
     const m = this.map;
-    const home = this.homeView;
-    m.setMinZoom(0);
-    // Start over the sunlit side, then swing round to home: the day/night line sweeps past.
-    const sunLng = subsolar().lng;
-    m.jumpTo({ center: [sunLng, home.center[1] - 10], zoom: 0, bearing: -25, pitch: 0 });
-    // Wait for the first pictures of the planet (at most 2.5 s) so the flight starts on a lit Earth.
-    let started = false;
-    const go = () => { if (started) return; started = true; fly(); };
-    m.once('idle', go);
-    setTimeout(go, 2500);
-    const fly = () => requestAnimationFrame(() => {
-      m.flyTo({ center: home.center, zoom: this.fitZoom(), bearing: 0, padding: this.padding || {}, duration, curve: 1.2, easing: (t) => 1 - Math.pow(1 - t, 3), essential: true });
-      m.once('moveend', () => { m.setMinZoom(0.6); this.h.onArrived?.(); });
+    this.spinning = false;
+    return this.ready.then(() => {
+      m.jumpTo({ center: this.homeView.center, zoom: this.fitZoom() - 0.55, bearing: -12, pitch: 0, padding: this.padding || {} });
+      return new Promise((resolve) => { m.once('idle', resolve); setTimeout(resolve, 3000); });
     });
+  }
+
+  /** Arrival, part 2: a short, smooth settle into place (tiles are already there). */
+  settleArrival() {
+    const m = this.map;
+    m.easeTo({ zoom: this.fitZoom(), bearing: 0, duration: 2200, easing: (t) => 1 - Math.pow(1 - t, 3), padding: this.padding || {}, essential: true });
+    m.once('moveend', () => this.h.onArrived?.());
   }
 
   /* ---------- camera ---------- */

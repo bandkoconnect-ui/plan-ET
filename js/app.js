@@ -2,13 +2,14 @@
 // Every way of choosing something (pin, list, search, link, ticker) goes through
 // selectEvent / openSite, so the globe, panels and address bar always agree.
 
-import { h, clear, icon, $ } from './dom.js?v=16';
-import { loadEvents, cat, relTime, fmtCoord, snapshot, spanFor, daysAgoIso, BASES, OVERLAYS } from './data.js?v=16';
-import { SITES, THEMES, siteYears } from './sites.js?v=16';
-import { Sheet, isPhone } from './sheet.js?v=16';
-import { Globe } from './globe.js?v=16';
-import { renderLivePanel, renderBrief, renderTicker, filterEvents } from './live.js?v=16';
-import { renderWatchPanel, Viewer, pickClearDay } from './watch.js?v=16';
+import { h, clear, icon, $ } from './dom.js?v=17';
+import { loadEvents, cat, relTime, fmtCoord, snapshot, spanFor, daysAgoIso, BASES, OVERLAYS } from './data.js?v=17';
+import { SITES, THEMES, siteYears } from './sites.js?v=17';
+import { Sheet, isPhone } from './sheet.js?v=17';
+import { runArrival } from './arrival.js?v=17';
+import { Globe } from './globe.js?v=17';
+import { renderLivePanel, renderBrief, renderTicker, filterEvents } from './live.js?v=17';
+import { renderWatchPanel, Viewer, pickClearDay } from './watch.js?v=17';
 
 const STORE_KEY = 'planet-v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); } catch { return {}; } };
@@ -91,7 +92,7 @@ const globe = window.maplibregl ? new Globe($('#globe'), {
   onMove: (ll) => { el.coords.textContent = fmtCoord(ll.lat, ll.lng); },
   onHover: (id, pt) => showTip(id, pt),
   onSatellite: (sat) => showSatellite(sat),
-  onArrived: () => { document.body.classList.remove('arriving'); if (!state.selectedId && !state.openId) globe.startSpin(); },
+  onArrived: () => { if (!state.selectedId && !state.openId) setTimeout(() => globe.startSpin(), 1500); },
   onTileError: (id) => {
     const def = [...BASES, ...OVERLAYS].find((d) => `gibs-${d.id}` === id);
     if (def) toast(`${def.label}: NASA has no imagery for this layer right now.`);
@@ -586,8 +587,12 @@ function tickClock() {
   el.clock.textContent = `${d.toISOString().slice(11, 19)} UTC`;
 }
 
-function intro() {
-  if (saved.intro) { el.intro.remove(); setTimeout(showHint, 2500); return; }
+let arrival = Promise.resolve();
+async function intro() {
+  if (saved.intro) { el.intro.remove(); arrival.then(() => setTimeout(showHint, 1800)); return; }
+  el.intro.hidden = true;
+  await arrival;
+  el.intro.hidden = false;
   document.body.classList.add('intro-on');
   const enter = () => {
     el.intro.classList.add('leaving');
@@ -685,7 +690,6 @@ window.addEventListener('hashchange', () => {
 /* ---------- boot ---------- */
 
 async function boot() {
-  intro();
   tickClock();
   setInterval(tickClock, 1000);
   const route = readHash();
@@ -696,12 +700,18 @@ async function boot() {
   globe?.setSites(allSites());
   updatePadding();
   if (globe && !(route.kind && route.id)) {
-    document.body.classList.add('arriving');
-    globe.ready.then(() => globe.arrive());
-    setTimeout(() => document.body.classList.remove('arriving'), 7000);
+    arrival = runArrival({
+      globe,
+      telemetry: () => ({ events: state.loading ? 0 : filterEvents(state.events, { windowId: state.windowId, catId: null }).length, sat: globe.fleet?.find((f) => f.now)?.now ? { name: globe.fleet.find((f) => f.now).name, ...globe.fleet.find((f) => f.now).now } : null }),
+      headline: () => {
+        const n = state.loading ? 0 : filterEvents(state.events, { windowId: 'all', catId: null }).length;
+        return n ? `${n} events are unfolding on Earth right now.` : 'Earth, live from orbit.';
+      }
+    });
   }
 
   sheetVar();
+  intro();
   if (route.mode === 'watch' && route.kind === 'p' && route.id) {
     const [lat, lng, span, md] = route.id.split(',');
     if (Number.isFinite(+lat) && Number.isFinite(+lng) && /^\d\d-\d\d$/.test(md || '')) {
