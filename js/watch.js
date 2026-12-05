@@ -1,9 +1,9 @@
 // WATCH mode: slow change over years. A list of watch sites by theme, and the Viewer:
 // a before/after swipe and a year-by-year time-lapse from NASA's daily imagery.
 
-import { h, clear, icon } from './dom.js?v=12';
-import { snapshot, longDate, fmtCoord, worldview } from './data.js?v=12';
-import { THEMES, siteYears, shiftMd } from './sites.js?v=12';
+import { h, clear, icon } from './dom.js?v=13';
+import { snapshot, longDate, fmtCoord, worldview } from './data.js?v=13';
+import { THEMES, siteYears, shiftMd } from './sites.js?v=13';
 
 const THEME_ACTS = {
   forests: ['Choose wood and paper with credible forest certification', 'Eat less beef: cattle ranching is a leading driver of Amazon clearing', 'Back groups defending Indigenous land rights, which keep forests standing'],
@@ -14,6 +14,46 @@ const THEME_ACTS = {
 };
 
 const TAB_ORDER = ['all', 'forests', 'cities', 'ice', 'water', 'mine'];
+
+/** Share of a small image that looks like cloud (bright, colourless) or missing data (black). */
+async function cloudShare(url) {
+  const im = new Image();
+  im.crossOrigin = 'anonymous';
+  im.src = url;
+  await new Promise((res, rej) => { im.onload = res; im.onerror = rej; });
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 40;
+  const g = c.getContext('2d');
+  g.drawImage(im, 0, 0, 64, 40);
+  const d = g.getImageData(0, 0, 64, 40).data;
+  let bad = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const mn = Math.min(d[i], d[i + 1], d[i + 2]);
+    const mx = Math.max(d[i], d[i + 1], d[i + 2]);
+    if ((mn > 175 && mx - mn < 40) || mx < 8) bad++;
+  }
+  return bad / (d.length / 4);
+}
+
+/**
+ * Finds the day of the year, within four weeks either side, when both the first and the latest
+ * year are clearest. Measures NASA's own images in the browser; no data leaves the page.
+ * Resolves to a month-day such as '08-11', or the original if nothing could be measured.
+ */
+export async function pickClearDay(site) {
+  const years = siteYears(site);
+  const y0 = years[0];
+  const y1 = years[years.length - 1];
+  const cands = [-28, -21, -14, -7, 0, 7, 14, 21, 28].map((k) => shiftMd(site.md, k));
+  const scored = await Promise.all(cands.map(async (md) => {
+    try {
+      const [a, b] = await Promise.all([y0, y1].map((y) => cloudShare(snapshot({ lat: site.lat, lng: site.lng, date: `${y}-${md}`, spanKm: site.spanKm, w: 128, h: 80 }))));
+      return { md, score: Math.max(a, b) + (a + b) / 4 };
+    } catch { return { md, score: 9 }; }
+  }));
+  scored.sort((x, y) => x.score - y.score);
+  return scored[0].score < 9 ? scored[0].md : site.md;
+}
 
 export function renderWatchPanel(root, state, actions) {
   clear(root);
@@ -131,7 +171,7 @@ export class Viewer {
       h('span', { class: 'dim' }, 'Too cloudy? Try another day of the year'),
       h('div', { class: 'nudge-ctl' },
         h('button', { class: 'mini-btn', onclick: () => move(-7) }, '− 1 week'),
-        h('span', { class: 'mono nudge-d' }, label),
+        h('span', { class: 'mono nudge-d' }, label, this.site.autoClear ? h('span', { class: 'auto-tag' }, 'clearest') : null),
         h('button', { class: 'mini-btn', onclick: () => move(7) }, '+ 1 week')
       )
     );

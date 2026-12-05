@@ -579,6 +579,7 @@ body.intro-on .topbar, body.intro-on .panel, body.intro-on .hud-foot, body.intro
 .load-bar { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: rgba(255,255,255,.08); z-index: 3; transition: opacity .6s .4s; }
 .load-bar i { display: block; height: 100%; width: 0; background: var(--amber); box-shadow: 0 0 10px var(--amber); transition: width .3s; }
 .load-bar.done { opacity: 0; }
+.auto-tag { margin-left: 8px; padding: 2px 6px; border-radius: 5px; font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--mint); background: rgba(110,231,160,.12); }
 .postcard-btn { height: 34px; padding: 0 12px; font-size: 12.5px; }
 
 /* hover tooltip */

@@ -2,13 +2,13 @@
 // Every way of choosing something (pin, list, search, link, ticker) goes through
 // selectEvent / openSite, so the globe, panels and address bar always agree.
 
-import { h, clear, icon, $ } from './dom.js?v=12';
-import { loadEvents, cat, relTime, fmtCoord, snapshot, spanFor, daysAgoIso, BASES, OVERLAYS } from './data.js?v=12';
-import { SITES, THEMES, siteYears } from './sites.js?v=12';
-import { Sheet, isPhone } from './sheet.js?v=12';
-import { Globe } from './globe.js?v=12';
-import { renderLivePanel, renderBrief, renderTicker, filterEvents } from './live.js?v=12';
-import { renderWatchPanel, Viewer } from './watch.js?v=12';
+import { h, clear, icon, $ } from './dom.js?v=13';
+import { loadEvents, cat, relTime, fmtCoord, snapshot, spanFor, daysAgoIso, BASES, OVERLAYS } from './data.js?v=13';
+import { SITES, THEMES, siteYears } from './sites.js?v=13';
+import { Sheet, isPhone } from './sheet.js?v=13';
+import { Globe } from './globe.js?v=13';
+import { renderLivePanel, renderBrief, renderTicker, filterEvents } from './live.js?v=13';
+import { renderWatchPanel, Viewer, pickClearDay } from './watch.js?v=13';
 
 const STORE_KEY = 'planet-v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); } catch { return {}; } };
@@ -328,7 +328,23 @@ function addMine(p) {
   setMode('watch', { silent: true });
   focusSite(site.id);
   if (open) openViewer(open);
+  autoClear(site);
   toast('Added to your places. It is saved in this browser.');
+}
+
+/** For places people add, find the clearest day automatically, then refresh what is on screen. */
+async function autoClear(site) {
+  const md = await pickClearDay(site);
+  site.autoClear = true;
+  if (md !== site.md) {
+    site.md = md;
+    if (state.mine.includes(site)) persist();
+  }
+  if (state.openId === site.id) {
+    if (!el.viewer.hidden) viewer.open(site, { tab: viewer.tab || 'compare' });
+    renderSiteCard(site);
+  }
+  if (state.mode === 'watch') renderPanel();
 }
 
 /* ---------- place card (search result or empty click) ---------- */
@@ -646,6 +662,7 @@ async function boot() {
     if (Number.isFinite(+lat) && Number.isFinite(+lng) && /^\d\d-\d\d$/.test(md || '')) {
       const site = { ...MINE_DEFAULTS, custom: false, id: `shared-${lat},${lng}`, name: route.name || `Point ${fmtCoord(+lat, +lng)}`, region: 'A place someone shared with you', lat: +lat, lng: +lng, spanKm: Math.max(20, Math.min(600, +span || 120)), md, story: 'Someone shared this place with you. Step through the years to see how it has changed since 2001.' };
       shared.push(site);
+      autoClear(site);
       globe?.setSites(allSites());
       route.kind = 's'; route.id = site.id;
     }
