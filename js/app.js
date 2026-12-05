@@ -2,13 +2,13 @@
 // Every way of choosing something (pin, list, search, link, ticker) goes through
 // selectEvent / openSite, so the globe, panels and address bar always agree.
 
-import { h, clear, icon, $ } from './dom.js?v=4';
-import { loadEvents, cat, relTime, fmtCoord, snapshot, spanFor, daysAgoIso, BASES, OVERLAYS } from './data.js?v=4';
-import { SITES, THEMES, siteYears } from './sites.js?v=4';
-import { Sheet, isPhone } from './sheet.js?v=4';
-import { Globe } from './globe.js?v=4';
-import { renderLivePanel, renderBrief, renderTicker, filterEvents } from './live.js?v=4';
-import { renderWatchPanel, Viewer } from './watch.js?v=4';
+import { h, clear, icon, $ } from './dom.js?v=5';
+import { loadEvents, cat, relTime, fmtCoord, snapshot, spanFor, daysAgoIso, BASES, OVERLAYS } from './data.js?v=5';
+import { SITES, THEMES, siteYears } from './sites.js?v=5';
+import { Sheet, isPhone } from './sheet.js?v=5';
+import { Globe } from './globe.js?v=5';
+import { renderLivePanel, renderBrief, renderTicker, filterEvents } from './live.js?v=5';
+import { renderWatchPanel, Viewer } from './watch.js?v=5';
 
 const STORE_KEY = 'planet-v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); } catch { return {}; } };

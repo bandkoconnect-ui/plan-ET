@@ -1,9 +1,9 @@
 // The globe: MapLibre GL in globe projection. Owns every map layer and turns clicks into
 // plain callbacks, so the rest of the app never touches MapLibre directly.
 
-import { BASES, OVERLAYS, gibsTiles, cat } from './data.js?v=4';
-import { THEMES } from './sites.js?v=4';
-import { nightGeoJSON } from './sun.js?v=4';
+import { BASES, OVERLAYS, gibsTiles, cat } from './data.js?v=5';
+import { THEMES } from './sites.js?v=5';
+import { nightGeoJSON } from './sun.js?v=5';
 
 const ESRI_IMAGERY = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 const ESRI_LABELS = 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}';
@@ -36,13 +36,15 @@ export class Globe {
       fadeDuration: 150
     });
     this.map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
+    // Start with the credits folded into the (i) button; tap it to read them.
+    this.map.once('load', () => container.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'));
     this.ready = new Promise((resolve) => this.map.once('load', resolve));
     this.ready.then(() => this.onLoad());
   }
 
   fitZoom() {
     const w = Math.min(window.innerWidth, window.innerHeight * 1.4);
-    return w < 520 ? 0.75 : w < 900 ? 1.25 : 1.75;
+    return w < 520 ? 1.05 : w < 900 ? 1.3 : 1.75;
   }
 
   style() {
@@ -247,7 +249,12 @@ export class Globe {
 
   /* ---------- camera ---------- */
 
-  setPadding(p) { this.padding = p; }
+  setPadding(p) {
+    const old = this.padding;
+    this.padding = p;
+    if (old && JSON.stringify(old) === JSON.stringify(p)) return;
+    this.ready.then(() => { if (!this.map.isMoving()) this.map.easeTo({ padding: p, duration: 450 }); });
+  }
 
   flyTo(lng, lat, zoom = 5) {
     this.spinning = false;
