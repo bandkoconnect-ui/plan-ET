@@ -68,8 +68,9 @@ export class Viewer {
     this.timer = null;
   }
 
-  open(site, { tab = 'compare' } = {}) {
+  open(site, { tab = 'compare', autoplay = false } = {}) {
     this.stop();
+    this.autoplay = autoplay;
     this.site = site;
     this.md = site.md;
     this.tab = tab;
@@ -95,7 +96,7 @@ export class Viewer {
     this.stage = h('div', { class: 'stage' });
     this.root.append(
       h('div', { class: 'viewer-top' },
-        h('button', { class: 'icon-btn', 'aria-label': 'Close viewer', onclick: this.actions.closeSite }, icon('close')),
+        h('button', { class: 'icon-btn', 'aria-label': 'Back to the globe', onclick: this.actions.closeSite }, icon('back')),
         h('div', { class: 'vt-title' },
           h('div', { class: 'vt-row' }, h('span', { class: 'chip', style: { '--c': t.color } }, t.label), h('span', { class: 'coord mono' }, fmtCoord(s.lat, s.lng))),
           h('h2', {}, s.name, h('span', { class: 'vt-region' }, s.region))
@@ -181,12 +182,23 @@ export class Viewer {
       return img;
     });
     let n = 0;
+    const auto = this.autoplay;
+    this.autoplay = false;
+    let started = false;
+    const kick = () => { if (auto && !started && this.site) { started = true; this.show(0); this.play(); } };
+    if (auto) setTimeout(kick, 4000);
     this.frames.forEach((img) => {
-      const done = () => { n++; if (this.loaded) this.loaded.textContent = n < this.frames.length ? `Loading ${n}/${this.frames.length}` : `${this.frames.length} years`; };
+      const done = () => {
+        n++;
+        if (this.loaded) this.loaded.textContent = n < this.frames.length ? `Loading ${n}/${this.frames.length}` : `${this.frames.length} years`;
+        if (n >= this.frames.length) kick();
+      };
       img.complete ? done() : (img.addEventListener('load', done, { once: true }), img.addEventListener('error', done, { once: true }));
     });
     this.yearTag = h('div', { class: 'year-tag mono' });
-    st.append(...this.frames, this.yearTag, hudCorners());
+    this.tapHint = h('div', { class: 'tap-hint mono' }, 'Tap to play');
+    st.append(...this.frames, this.yearTag, this.tapHint, hudCorners());
+    st.addEventListener('click', () => (this.timer ? this.stop() : this.play()));
     this.show(this.frame);
   }
 
@@ -204,6 +216,7 @@ export class Viewer {
   }
 
   play() {
+    if (this.tapHint) this.tapHint.classList.add('gone');
     if (this.frame >= this.years.length - 1) this.show(0);
     this.playBtn.replaceChildren(icon('pause'));
     this.playBtn.setAttribute('aria-label', 'Pause');

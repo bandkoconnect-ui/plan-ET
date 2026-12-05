@@ -115,6 +115,7 @@ export function renderBrief(root, e, actions) {
   };
 
   root.append(
+    h('div', { class: 'sheet-handle', 'aria-hidden': 'true' }, h('i')),
     h('div', { class: 'brief-top' },
       h('button', { class: 'icon-btn', 'aria-label': 'Close brief', onclick: actions.closeBrief }, icon('close')),
       h('span', { class: 'chip', style: { '--c': c.color } }, c.label),

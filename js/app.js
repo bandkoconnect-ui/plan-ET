@@ -4,7 +4,8 @@
 
 import { h, clear, icon, $ } from './dom.js';
 import { loadEvents, cat, relTime, fmtCoord, snapshot, spanFor, daysAgoIso, BASES, OVERLAYS } from './data.js';
-import { SITES, THEMES } from './sites.js';
+import { SITES, THEMES, siteYears } from './sites.js';
+import { Sheet, isPhone } from './sheet.js';
 import { Globe } from './globe.js';
 import { renderLivePanel, renderBrief, renderTicker, filterEvents } from './live.js';
 import { renderWatchPanel, Viewer } from './watch.js';
@@ -27,15 +28,51 @@ const state = {
   place: null
 };
 const allSites = () => [...SITES, ...state.mine];
-const mobile = () => window.matchMedia('(max-width: 760px)').matches;
+const mobile = isPhone;
 
 /* ---------- elements ---------- */
 
 const el = {
   panel: $('#panel'), panelBody: $('#panel-body'), brief: $('#brief'), viewer: $('#viewer'), ticker: $('#ticker'),
   layers: $('#layers'), search: $('#search'), results: $('#results'), clock: $('#clock'), coords: $('#coords'),
-  place: $('#place'), picker: $('#picker'), toast: $('#toast'), intro: $('#intro'), modeBtns: [...document.querySelectorAll('[data-mode]')]
+  place: $('#place'), sitecard: $('#sitecard'), peek: $('#peek'), picker: $('#picker'), toast: $('#toast'), intro: $('#intro'), modeBtns: [...document.querySelectorAll('[data-mode]')]
 };
+
+/* ---------- phone sheets ---------- */
+
+const TOP = () => (window.innerHeight < 0 ? 0 : 58);
+const panelSheet = new Sheet(el.panel, {
+  states: ['min', 'half', 'full'],
+  initial: 'half',
+  heights: { min: () => 74 + safeBottom(), half: () => window.innerHeight * 0.46, full: () => window.innerHeight - TOP() - 6 },
+  handle: '.sheet-handle, .peek, .sheet-grab',
+  onChange: () => { sheetVar(); updatePadding(); },
+  onTap: (st, target) => {
+    if (target.closest('.peek')) return panelSheet.set('half');
+    if (target.closest('.sheet-grab')) return panelSheet.set('min');
+    panelSheet.set(st === 'min' ? 'half' : st === 'half' ? 'min' : 'half');
+  }
+});
+const briefSheet = new Sheet(el.brief, {
+  states: ['half', 'full'],
+  initial: 'half',
+  heights: { half: () => window.innerHeight * 0.6, full: () => window.innerHeight - TOP() },
+  handle: '.sheet-handle, .brief-top',
+  onChange: () => updatePadding(),
+  onTap: (st) => briefSheet.set(st === 'half' ? 'full' : 'half')
+});
+
+let safeProbe = null;
+function safeBottom() {
+  if (!safeProbe) {
+    safeProbe = h('div', { 'aria-hidden': 'true', style: { position: 'fixed', bottom: '0', left: '0', width: '1px', height: 'env(safe-area-inset-bottom, 0px)', visibility: 'hidden', pointerEvents: 'none' } });
+    document.body.append(safeProbe);
+  }
+  return safeProbe.offsetHeight || 0;
+}
+function sheetVar() {
+  document.body.style.setProperty('--sheet-h', `${panelSheet.height()}px`);
+}
 
 /* ---------- globe ---------- */
 
@@ -47,7 +84,7 @@ if (!window.maplibregl) {
 const globe = window.maplibregl ? new Globe($('#globe'), {
   onEvent: (id) => selectEvent(id),
   onMany: (ids, pt) => showPicker(ids, pt),
-  onSite: (id) => openSite(id),
+  onSite: (id) => (id === state.openId ? openViewer('compare') : focusSite(id)),
   onEmpty: (ll) => showPlace({ lng: ll.lng, lat: ll.lat, name: null }),
   onMove: (ll) => { el.coords.textContent = fmtCoord(ll.lat, ll.lng); },
   onTileError: (id) => {
@@ -61,12 +98,18 @@ const globe = window.maplibregl ? new Globe($('#globe'), {
 function updatePadding() {
   if (!globe) return;
   if (mobile()) {
-    globe.setPadding({ top: 60, bottom: Math.round(window.innerHeight * 0.42), left: 0, right: 0 });
+    let bottom = panelSheet.height();
+    if (!el.brief.hidden) bottom = briefSheet.height();
+    const card = !el.sitecard.hidden ? el.sitecard : !el.place.hidden ? el.place : null;
+    if (card && el.brief.hidden) bottom += card.offsetHeight + 16;
+    globe.setPadding({ top: 70, bottom: Math.min(bottom, window.innerHeight - 160), left: 0, right: 0 });
     return;
   }
   const left = el.panel.classList.contains('collapsed') ? 0 : el.panel.offsetWidth + 24;
   const right = !el.brief.hidden ? el.brief.offsetWidth + 24 : !el.viewer.hidden ? el.viewer.offsetWidth + 24 : 0;
-  globe.setPadding({ top: 70, bottom: 60, left, right });
+  const card = !el.sitecard.hidden ? el.sitecard : !el.place.hidden ? el.place : null;
+  const bottom = card && el.viewer.hidden && el.brief.hidden ? card.offsetHeight + 80 : 60;
+  globe.setPadding({ top: 70, bottom, left, right });
 }
 
 /* ---------- rendering ---------- */
@@ -78,7 +121,7 @@ const liveActions = {
 };
 const watchActions = {
   setTheme: (t) => { state.theme = t; renderPanel(); },
-  openSite: (id) => openSite(id)
+  openSite: (id) => focusSite(id)
 };
 
 function renderPanel() {
@@ -87,6 +130,26 @@ function renderPanel() {
   if (state.mode === 'live') renderLivePanel(el.panelBody, state, liveActions);
   else renderWatchPanel(el.panelBody, { ...state, sites: allSites() }, watchActions);
   el.panelBody.scrollTop = scroll;
+  renderPeek();
+}
+
+function renderPeek() {
+  clear(el.peek);
+  if (state.mode === 'live') {
+    const n = filterEvents(state.events, { windowId: state.windowId, catId: state.catId }).length;
+    el.peek.append(
+      h('span', { class: 'live-dot' }),
+      h('span', { class: 'peek-t' }, h('strong', {}, state.loading ? 'Loading events' : `${n} active events`), h('span', { class: 'dim' }, state.catId ? ` · ${cat(state.catId).label}` : ' · tap to see the list')),
+      h('span', { class: 'peek-btn' }, 'List', icon('up', 'ic sm'))
+    );
+  } else {
+    const s = allSites().find((x) => x.id === state.openId);
+    el.peek.append(
+      h('span', { class: 'watch-dot' }),
+      h('span', { class: 'peek-t' }, h('strong', {}, s ? s.name : `${allSites().length} places to watch`), h('span', { class: 'dim' }, s ? ' · tap for all places' : ' · forests, cities, ice, water')),
+      h('span', { class: 'peek-btn' }, 'Places', icon('up', 'ic sm'))
+    );
+  }
 }
 
 function syncEvents() {
@@ -103,6 +166,7 @@ function setMode(mode, { silent = false } = {}) {
   hidePlace();
   hidePicker();
   if (mode === 'live') closeSite({ keepHash: true });
+  if (mobile() && panelSheet.state === 'full') panelSheet.set('half');
   else closeBrief({ keepHash: true });
   globe?.setMode(mode);
   el.panelBody.scrollTop = 0;
@@ -129,6 +193,7 @@ function selectEvent(id, { fly = true, write = true } = {}) {
   hidePlace(); hidePicker();
   el.brief.hidden = false;
   document.body.classList.add('has-brief');
+  briefSheet.set('half', { silent: true });
   renderBrief(el.brief, e, briefActions);
   el.brief.querySelector('.brief-scroll')?.scrollTo(0, 0);
   globe?.select(e);
@@ -156,7 +221,7 @@ function closeBrief({ keepHash = false } = {}) {
 /* ---------- watch: open a site ---------- */
 
 const viewer = new Viewer(el.viewer, {
-  closeSite: () => closeSite(),
+  closeSite: () => closeViewer(),
   share: () => share(),
   removeSite: (id) => {
     state.mine = state.mine.filter((s) => s.id !== id);
@@ -169,26 +234,77 @@ const viewer = new Viewer(el.viewer, {
   }
 });
 
-function openSite(id, { write = true } = {}) {
+/** Step 1: fly to the place and show its card. The before/after opens from there. */
+function focusSite(id, { write = true } = {}) {
   const s = allSites().find((x) => x.id === id);
   if (!s) return;
   if (state.mode !== 'watch') setMode('watch', { silent: true });
+  if (!el.viewer.hidden) closeViewer({ keepHash: true });
   state.openId = id;
   hidePlace(); hidePicker();
-  el.viewer.hidden = false;
-  document.body.classList.add('has-viewer');
-  viewer.open(s);
+  if (mobile()) panelSheet.set('min', { silent: true });
+  sheetVar();
+  renderSiteCard(s);
   renderPanel();
   updatePadding();
   globe?.flyTo(s.lng, s.lat, Math.max(4, Math.min(8.5, 10.6 - Math.log2(s.spanKm / 10))));
   if (write) writeHash();
 }
 
+function renderSiteCard(s) {
+  const t = THEMES[s.theme] || THEMES.mine;
+  const years = siteYears(s);
+  const first = years[0];
+  const last = years[years.length - 1];
+  const img = h('img', { alt: `${s.name} from orbit, ${last}`, src: snapshot({ lat: s.lat, lng: s.lng, date: `${last}-${s.md}`, spanKm: s.spanKm, w: 480, h: 240 }) });
+  const media = h('button', { class: 'pc-media sc-media', 'aria-label': `See ${s.name} before and after`, onclick: () => openViewer('compare') },
+    img,
+    h('span', { class: 'pc-tag mono' }, `${last} · NASA MODIS`),
+    h('span', { class: 'sc-play' }, icon('compare'), 'Tap to compare')
+  );
+  img.addEventListener('error', () => media.classList.add('broken'));
+  clear(el.sitecard).append(
+    h('button', { class: 'icon-btn pc-close', 'aria-label': 'Close', onclick: () => closeSite() }, icon('close')),
+    media,
+    h('div', { class: 'pc-body' },
+      h('div', { class: 'sc-row' }, h('span', { class: 'chip sm', style: { '--c': t.color } }, t.label), h('span', { class: 'mono dim sc-years' }, `${first} → ${last} · ${last - first} years`)),
+      h('div', { class: 'pc-name' }, s.name),
+      h('div', { class: 'sc-region' }, s.region),
+      h('p', { class: 'sc-story' }, s.story),
+      h('div', { class: 'pc-actions' },
+        h('button', { class: 'btn primary', onclick: () => openViewer('compare') }, icon('compare'), 'See before & after'),
+        h('button', { class: 'btn', onclick: () => openViewer('timelapse', true) }, icon('play'), 'Time-lapse')
+      )
+    )
+  );
+  el.sitecard.hidden = false;
+  document.body.classList.add('has-sitecard');
+}
+
+/** Step 2: the full before/after and time-lapse viewer. */
+function openViewer(tab = 'compare', autoplay = false) {
+  const s = allSites().find((x) => x.id === state.openId);
+  if (!s) return;
+  el.viewer.hidden = false;
+  document.body.classList.add('has-viewer');
+  viewer.open(s, { tab, autoplay });
+  updatePadding();
+}
+
+function closeViewer({ keepHash = false } = {}) {
+  viewer.close();
+  el.viewer.hidden = true;
+  document.body.classList.remove('has-viewer');
+  updatePadding();
+  if (!keepHash) writeHash();
+}
+
 function closeSite({ keepHash = false } = {}) {
   state.openId = null;
   viewer.close();
   el.viewer.hidden = true;
-  document.body.classList.remove('has-viewer');
+  el.sitecard.hidden = true;
+  document.body.classList.remove('has-viewer', 'has-sitecard');
   if (state.mode === 'watch') renderPanel();
   updatePadding();
   if (!keepHash) writeHash();
@@ -201,7 +317,7 @@ function addMine(p) {
   globe?.setSites(allSites());
   state.theme = 'mine';
   setMode('watch', { silent: true });
-  openSite(site.id);
+  focusSite(site.id);
   toast('Added to your places. It is saved in this browser.');
 }
 
@@ -209,6 +325,7 @@ function addMine(p) {
 
 function showPlace(p) {
   hidePicker();
+  if (mobile()) { panelSheet.set('min', { silent: true }); sheetVar(); }
   state.place = p;
   globe?.setPlace(p);
   const date = daysAgoIso(1);
@@ -235,6 +352,7 @@ function showPlace(p) {
     )
   );
   el.place.hidden = false;
+  updatePadding();
 }
 
 function hidePlace() {
@@ -328,7 +446,7 @@ function pickResult(r) {
   el.search.blur();
   document.body.classList.remove('search-open');
   if (r.kind === 'event') return selectEvent(r.id);
-  if (r.kind === 'site') return openSite(r.id);
+  if (r.kind === 'site') return focusSite(r.id);
   let zoom = 8;
   if (r.extent) { const span = Math.max(Math.abs(r.extent[2] - r.extent[0]), Math.abs(r.extent[1] - r.extent[3])); zoom = Math.max(3, Math.min(11, 9 - Math.log2(Math.max(0.05, span)))); }
   globe?.flyTo(r.lng, r.lat, zoom);
@@ -421,14 +539,16 @@ $('#collapse').addEventListener('click', () => {
   $('#collapse').setAttribute('aria-expanded', String(!el.panel.classList.contains('collapsed')));
   updatePadding();
 });
-$('#sheet-handle').addEventListener('click', () => el.panel.classList.toggle('expanded'));
+el.peek.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); panelSheet.set('half'); } });
+$('#sheet-grab').addEventListener('click', () => panelSheet.set('min'));
 $('#zoom-in').addEventListener('click', () => globe?.zoomBy(1));
 $('#zoom-out').addEventListener('click', () => globe?.zoomBy(-1));
 $('#home').addEventListener('click', () => { closeBrief(); closeSite(); hidePlace(); globe?.home(); });
+window.addEventListener('resize', sheetVar);
 $('.brand').addEventListener('click', (ev) => { ev.preventDefault(); closeBrief(); closeSite(); hidePlace(); globe?.home(); });
 document.addEventListener('keydown', (ev) => {
   if (ev.target.matches('input, select, textarea')) return;
-  if (ev.key === 'Escape') { if (!el.layers.hidden) toggleLayers(false); else if (!el.picker.hidden) hidePicker(); else if (!el.place.hidden) hidePlace(); else if (!el.brief.hidden) closeBrief(); else if (!el.viewer.hidden) closeSite(); }
+  if (ev.key === 'Escape') { if (!el.layers.hidden) toggleLayers(false); else if (!el.picker.hidden) hidePicker(); else if (!el.place.hidden) hidePlace(); else if (!el.brief.hidden) closeBrief(); else if (!el.viewer.hidden) closeViewer(); else if (!el.sitecard.hidden) closeSite(); }
   if (ev.key === '/') { ev.preventDefault(); el.search.focus(); }
   if (ev.key === 'l' || ev.key === 'L') setMode('live');
   if (ev.key === 'w' || ev.key === 'W') setMode('watch');
@@ -450,7 +570,8 @@ async function boot() {
   updatePadding();
   if (globe && !(route.kind && route.id)) globe.ready.then(() => globe.startSpin());
 
-  if (route.mode === 'watch' && route.kind === 's' && route.id) openSite(route.id, { write: false });
+  sheetVar();
+  if (route.mode === 'watch' && route.kind === 's' && route.id) globe ? globe.ready.then(() => focusSite(route.id, { write: false })) : focusSite(route.id, { write: false });
 
   const res = await loadEvents();
   Object.assign(state, { events: res.events, loading: false, loadError: res.error || null, cached: res.cached, loadedAt: res.at });

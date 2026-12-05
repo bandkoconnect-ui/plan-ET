@@ -47,7 +47,9 @@
   </header>
 
   <aside id="panel" class="panel" aria-label="Mode panel">
-    <button id="sheet-handle" class="sheet-handle" aria-label="Expand or collapse panel"><i></i></button>
+    <div class="sheet-handle" aria-hidden="true"><i></i></div>
+    <button id="sheet-grab" class="sheet-grab" aria-label="Hide list"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></button>
+    <div id="peek" class="peek" role="button" tabindex="0" aria-label="Show list"></div>
     <button id="collapse" class="collapse" aria-label="Collapse panel" aria-expanded="true"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></span></button>
     <div id="panel-body" class="panel-body"></div>
   </aside>
@@ -56,6 +58,7 @@
   <section id="viewer" class="viewer" aria-label="Change viewer" hidden></section>
   <div id="layers" class="layers-pop" hidden></div>
   <div id="place" class="place-card" hidden></div>
+  <div id="sitecard" class="place-card site-card" hidden></div>
   <div id="picker" class="picker" hidden></div>
 
   <div class="map-ctrls">
