@@ -2,14 +2,14 @@
 // Every way of choosing something (pin, list, search, link, ticker) goes through
 // selectEvent / openSite, so the globe, panels and address bar always agree.
 
-import { h, clear, icon, $ } from './dom.js?v=18';
-import { loadEvents, cat, relTime, fmtCoord, snapshot, spanFor, daysAgoIso, BASES, OVERLAYS } from './data.js?v=18';
-import { SITES, THEMES, siteYears } from './sites.js?v=18';
-import { Sheet, isPhone } from './sheet.js?v=18';
-import { runArrival } from './arrival.js?v=18';
-import { Globe } from './globe.js?v=18';
-import { renderLivePanel, renderBrief, renderTicker, filterEvents } from './live.js?v=18';
-import { renderWatchPanel, Viewer, pickClearDay } from './watch.js?v=18';
+import { h, clear, icon, $ } from './dom.js?v=19';
+import { loadEvents, cat, relTime, fmtCoord, snapshot, spanFor, daysAgoIso, BASES, OVERLAYS } from './data.js?v=19';
+import { SITES, THEMES, siteYears } from './sites.js?v=19';
+import { Sheet, isPhone } from './sheet.js?v=19';
+import { runArrival } from './arrival.js?v=19';
+import { Globe } from './globe.js?v=19';
+import { renderLivePanel, renderBrief, renderTicker, filterEvents } from './live.js?v=19';
+import { renderWatchPanel, Viewer, pickClearDay } from './watch.js?v=19';
 
 const STORE_KEY = 'planet-v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); } catch { return {}; } };

@@ -1,9 +1,9 @@
 // WATCH mode: slow change over years. A list of watch sites by theme, and the Viewer:
 // a before/after swipe and a year-by-year time-lapse from NASA's daily imagery.
 
-import { h, clear, icon } from './dom.js?v=18';
-import { snapshot, longDate, fmtCoord, worldview } from './data.js?v=18';
-import { THEMES, siteYears, shiftMd } from './sites.js?v=18';
+import { h, clear, icon } from './dom.js?v=19';
+import { snapshot, longDate, fmtCoord, worldview } from './data.js?v=19';
+import { THEMES, siteYears, shiftMd } from './sites.js?v=19';
 
 const THEME_ACTS = {
   forests: ['Choose wood and paper with credible forest certification', 'Eat less beef: cattle ranching is a leading driver of Amazon clearing', 'Back groups defending Indigenous land rights, which keep forests standing'],
@@ -310,24 +310,24 @@ export class Viewer {
       const bg = g.createLinearGradient(0, 0, 0, H);
       bg.addColorStop(0, '#060A12'); bg.addColorStop(1, '#03050A');
       g.fillStyle = bg; g.fillRect(0, 0, W, H);
-      g.fillStyle = '#FFB547'; g.font = '500 22px "JetBrains Mono", monospace';
+      g.fillStyle = '#FFB547'; g.font = '500 22px "IBM Plex Mono", monospace';
       g.fillText('PLANET · POSTCARD FROM ORBIT', 40, 64);
-      g.fillStyle = '#E8EEF4'; g.font = '600 64px Oxanium, sans-serif';
+      g.fillStyle = '#E8EEF4'; g.font = '500 68px Fraunces, Georgia, serif';
       g.fillText(s.name, 40, 140);
-      g.fillStyle = '#A7B3C0'; g.font = '400 28px Inter, sans-serif';
+      g.fillStyle = '#A7B3C0'; g.font = 'italic 400 30px Fraunces, Georgia, serif';
       g.fillText(s.headline || s.region, 40, 188);
       [[a, this.a, 40], [b, this.b, 800]].forEach(([im, y, x]) => {
         g.drawImage(im, x, top, IW, IH);
         g.strokeStyle = 'rgba(160,200,230,.25)'; g.lineWidth = 2; g.strokeRect(x, top, IW, IH);
         g.fillStyle = 'rgba(3,5,10,.75)'; g.fillRect(x + 20, top + 20, 120, 52);
-        g.fillStyle = y === this.b ? '#FFB547' : '#FFFFFF'; g.font = '500 30px "JetBrains Mono", monospace';
+        g.fillStyle = y === this.b ? '#FFB547' : '#FFFFFF'; g.font = '500 30px "IBM Plex Mono", monospace';
         g.fillText(String(y), x + 38, top + 57);
       });
-      g.fillStyle = '#6B7888'; g.font = '400 22px Inter, sans-serif';
+      g.fillStyle = '#6B7888'; g.font = '500 22px "Plus Jakarta Sans", sans-serif';
       g.fillText(`${s.region} · NASA MODIS Terra via NASA GIBS · ${this.b - this.a} years apart`, 40, 870);
-      g.fillStyle = '#FFB547'; g.font = '600 26px "JetBrains Mono", monospace';
+      g.fillStyle = '#FFB547'; g.font = '600 26px "IBM Plex Mono", monospace';
       g.fillText('THERE IS NO PLANET B', 40, 940);
-      g.fillStyle = '#5CE1E6'; g.font = '400 22px "JetBrains Mono", monospace';
+      g.fillStyle = '#5CE1E6'; g.font = '400 22px "IBM Plex Mono", monospace';
       const url = 'bandkoconnect-ui.github.io/plan-ET';
       g.fillText(url, W - 40 - g.measureText(url).width, 940);
       const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
