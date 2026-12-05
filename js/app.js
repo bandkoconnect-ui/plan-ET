@@ -2,14 +2,14 @@
 // Every way of choosing something (pin, list, search, link, ticker) goes through
 // selectEvent / openSite, so the globe, panels and address bar always agree.
 
-import { h, clear, icon, $ } from './dom.js?v=17';
-import { loadEvents, cat, relTime, fmtCoord, snapshot, spanFor, daysAgoIso, BASES, OVERLAYS } from './data.js?v=17';
-import { SITES, THEMES, siteYears } from './sites.js?v=17';
-import { Sheet, isPhone } from './sheet.js?v=17';
-import { runArrival } from './arrival.js?v=17';
-import { Globe } from './globe.js?v=17';
-import { renderLivePanel, renderBrief, renderTicker, filterEvents } from './live.js?v=17';
-import { renderWatchPanel, Viewer, pickClearDay } from './watch.js?v=17';
+import { h, clear, icon, $ } from './dom.js?v=18';
+import { loadEvents, cat, relTime, fmtCoord, snapshot, spanFor, daysAgoIso, BASES, OVERLAYS } from './data.js?v=18';
+import { SITES, THEMES, siteYears } from './sites.js?v=18';
+import { Sheet, isPhone } from './sheet.js?v=18';
+import { runArrival } from './arrival.js?v=18';
+import { Globe } from './globe.js?v=18';
+import { renderLivePanel, renderBrief, renderTicker, filterEvents } from './live.js?v=18';
+import { renderWatchPanel, Viewer, pickClearDay } from './watch.js?v=18';
 
 const STORE_KEY = 'planet-v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); } catch { return {}; } };
@@ -704,8 +704,9 @@ async function boot() {
       globe,
       telemetry: () => ({ events: state.loading ? 0 : filterEvents(state.events, { windowId: state.windowId, catId: null }).length, sat: globe.fleet?.find((f) => f.now)?.now ? { name: globe.fleet.find((f) => f.now).name, ...globe.fleet.find((f) => f.now).now } : null }),
       headline: () => {
-        const n = state.loading ? 0 : filterEvents(state.events, { windowId: 'all', catId: null }).length;
-        return n ? `${n} events are unfolding on Earth right now.` : 'Earth, live from orbit.';
+        const n = state.loading ? 0 : filterEvents(state.events, { windowId: state.windowId, catId: null }).length;
+        const when = { 2: 'in the last 48 hours', 7: 'in the last 7 days', 30: 'in the last 30 days', all: 'right now' }[state.windowId] || 'right now';
+        return n ? `${n} events ${state.windowId === 'all' ? 'are unfolding on Earth' : 'have unfolded on Earth'} ${when}.` : 'Earth, live from orbit.';
       }
     });
   }
