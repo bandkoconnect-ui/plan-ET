@@ -1,8 +1,8 @@
 // LIVE mode: the planet's newsroom. A status header, category vitals, a time window and a
 // feed grouped like news. Plus the Event Brief that opens when an event is chosen.
 
-import { h, clear, icon } from './dom.js?v=19';
-import { cat, relTime, longDate, fmtCoord, notesFor, snapshot, spanFor, sourceName, liveViewers, worldview, DAY, todayIso, daysAgoIso, eventLayerFor } from './data.js?v=19';
+import { h, clear, icon } from './dom.js?v=20';
+import { cat, relTime, longDate, fmtCoord, notesFor, snapshot, spanFor, sourceName, liveViewers, worldview, DAY, todayIso, daysAgoIso, eventLayerFor } from './data.js?v=20';
 
 export const WINDOWS = [
   { id: '2', label: '48 h', days: 2 },

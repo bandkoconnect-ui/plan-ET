@@ -1,9 +1,9 @@
 // WATCH mode: slow change over years. A list of watch sites by theme, and the Viewer:
 // a before/after swipe and a year-by-year time-lapse from NASA's daily imagery.
 
-import { h, clear, icon } from './dom.js?v=19';
-import { snapshot, longDate, fmtCoord, worldview } from './data.js?v=19';
-import { THEMES, siteYears, shiftMd } from './sites.js?v=19';
+import { h, clear, icon } from './dom.js?v=20';
+import { snapshot, longDate, fmtCoord, worldview } from './data.js?v=20';
+import { THEMES, siteYears, shiftMd } from './sites.js?v=20';
 
 const THEME_ACTS = {
   forests: ['Choose wood and paper with credible forest certification', 'Eat less beef: cattle ranching is a leading driver of Amazon clearing', 'Back groups defending Indigenous land rights, which keep forests standing'],
@@ -126,6 +126,23 @@ export class Viewer {
     this.frame = this.years.length - 1;
     this.split = 50;
     this.render();
+    this.pickClearLatest(site);
+  }
+
+  /** If last year is clearer than this year at this place, use it as the default "after". */
+  async pickClearLatest(site) {
+    if (this.years.length < 3) return;
+    const y1 = this.years[this.years.length - 1];
+    const y0 = this.years[this.years.length - 2];
+    const shot = (y) => snapshot({ lat: site.lat, lng: site.lng, date: `${y}-${this.md}`, spanKm: site.spanKm, w: 128, h: 80 });
+    try {
+      const [a, b] = await Promise.all([cloudShare(shot(y1)), cloudShare(shot(y0))]);
+      if (this.site !== site || this.b !== y1) return; // the person moved on or chose a year
+      if (b + 0.04 < a) {
+        this.b = y0;
+        if (this.tab === 'compare') { this.render(); }
+      }
+    } catch { /* keep this year */ }
   }
 
   close() { this.stop(); this.site = null; clear(this.root); }

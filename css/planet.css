@@ -557,7 +557,7 @@ body.intro-on .topbar, body.intro-on .panel, body.intro-on .hud-foot, body.intro
 .story-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 1.2s var(--ease); }
 .story:hover .story-media img { transform: scale(1.05); }
 .story-body { position: absolute; inset: auto 0 0 0; padding: 40px 14px 12px; display: grid; gap: 4px; background: linear-gradient(transparent, rgba(3,5,10,.92) 55%); }
-.story-k { display: inline-flex; align-items: center; gap: 7px; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--c); }
+.story-k { display: inline-flex; align-items: center; gap: 7px; font-size: 10px; text-shadow: 0 1px 8px rgba(0,0,0,.9); filter: brightness(1.25); letter-spacing: .12em; text-transform: uppercase; color: var(--c); }
 .story-t { font: 500 21px/1.15 var(--serif); font-variation-settings: 'opsz' 48; letter-spacing: -.015em; }
 .story-cta { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--ink-2); }
 
