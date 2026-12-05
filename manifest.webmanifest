@@ -1,0 +1,10 @@
+{
+  "name": "PlanET",
+  "short_name": "PlanET",
+  "description": "Earth, live from orbit. Live events and long-term change from NASA satellites.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#03050A",
+  "theme_color": "#03050A",
+  "icons": [{ "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
