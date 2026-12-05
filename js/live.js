@@ -1,8 +1,8 @@
 // LIVE mode: the planet's newsroom. A status header, category vitals, a time window and a
 // feed grouped like news. Plus the Event Brief that opens when an event is chosen.
 
-import { h, clear, icon } from './dom.js?v=10';
-import { cat, relTime, longDate, fmtCoord, notesFor, snapshot, spanFor, sourceName, liveViewers, worldview, DAY, todayIso, daysAgoIso, eventLayerFor } from './data.js?v=10';
+import { h, clear, icon } from './dom.js?v=11';
+import { cat, relTime, longDate, fmtCoord, notesFor, snapshot, spanFor, sourceName, liveViewers, worldview, DAY, todayIso, daysAgoIso, eventLayerFor } from './data.js?v=11';
 
 export const WINDOWS = [
   { id: '2', label: '48 h', days: 2 },
@@ -165,7 +165,7 @@ export function renderBrief(root, e, actions) {
         firstDay !== lastDay ? frame(firstDay, 'DAY ONE') : null,
         frame(lastDay, 'LATEST')
       ),
-      h('p', { class: 'fine' }, 'NASA VIIRS daily true colour, about 375 m per pixel. Images can be cloudy, and smoke or night can hide the ground.'),
+      h('p', { class: 'fine' }, 'NOAA-20 VIIRS daily true colour via NASA GIBS, about 375 m per pixel. Images can be cloudy, and smoke or night can hide the ground.'),
 
       section('What satellites show', h('p', {}, n.sees)),
       section('Not known yet', h('ul', { class: 'unknowns' }, n.unknown.map((u) => h('li', {}, u)))),

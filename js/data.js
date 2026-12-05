@@ -142,9 +142,10 @@ const my = (lat) => R * Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(
 
 /** One still satellite image centred on a point, spanning about spanKm on the ground.
  *  Today's daily composite is still being built, so today falls back to yesterday. */
-/** Daily imagery for live events: VIIRS has no gaps at the equator (MODIS does). */
-export const EVENT_LAYER = 'VIIRS_SNPP_CorrectedReflectance_TrueColor';
-export const eventLayerFor = (date) => (date >= '2016-01-01' ? EVENT_LAYER : 'MODIS_Terra_CorrectedReflectance_TrueColor');
+/** Daily imagery for recent days. NOAA-20 VIIRS has no equatorial gaps (MODIS does), and it is
+ *  the VIIRS satellite with complete recent coverage in GIBS (Suomi NPP's recent days were empty). */
+export const EVENT_LAYER = 'VIIRS_NOAA20_CorrectedReflectance_TrueColor';
+export const eventLayerFor = (date) => (date >= '2018-02-01' ? EVENT_LAYER : 'MODIS_Terra_CorrectedReflectance_TrueColor');
 
 export function snapshot({ lat, lng, date, spanKm = 200, w = 640, h = 400, layer = 'MODIS_Terra_CorrectedReflectance_TrueColor' }) {
   const stretch = 1 / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
@@ -172,7 +173,7 @@ export function worldview(lat, lng, date, span = 2) {
 
 export const BASES = [
   { id: 'mosaic', label: 'Satellite mosaic', detail: 'Sharp, cloud-free · Esri' },
-  { id: 'today', label: 'Earth yesterday', detail: 'Real daily pass, clouds and all · NASA VIIRS', gibs: 'VIIRS_SNPP_CorrectedReflectance_TrueColor', time: () => daysAgoIso(1) },
+  { id: 'today', label: 'Earth yesterday', detail: 'Real daily pass, clouds and all · NOAA-20 VIIRS', gibs: 'VIIRS_NOAA20_CorrectedReflectance_TrueColor', time: () => daysAgoIso(1) },
   { id: 'night', label: 'Earth at night', detail: 'City lights composite · NASA VIIRS', gibs: 'VIIRS_CityLights_2012' }
 ];
 

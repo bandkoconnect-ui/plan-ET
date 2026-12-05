@@ -2,13 +2,13 @@
 // Every way of choosing something (pin, list, search, link, ticker) goes through
 // selectEvent / openSite, so the globe, panels and address bar always agree.
 
-import { h, clear, icon, $ } from './dom.js?v=10';
-import { loadEvents, cat, relTime, fmtCoord, snapshot, spanFor, daysAgoIso, BASES, OVERLAYS } from './data.js?v=10';
-import { SITES, THEMES, siteYears } from './sites.js?v=10';
-import { Sheet, isPhone } from './sheet.js?v=10';
-import { Globe } from './globe.js?v=10';
-import { renderLivePanel, renderBrief, renderTicker, filterEvents } from './live.js?v=10';
-import { renderWatchPanel, Viewer } from './watch.js?v=10';
+import { h, clear, icon, $ } from './dom.js?v=11';
+import { loadEvents, cat, relTime, fmtCoord, snapshot, spanFor, daysAgoIso, BASES, OVERLAYS } from './data.js?v=11';
+import { SITES, THEMES, siteYears } from './sites.js?v=11';
+import { Sheet, isPhone } from './sheet.js?v=11';
+import { Globe } from './globe.js?v=11';
+import { renderLivePanel, renderBrief, renderTicker, filterEvents } from './live.js?v=11';
+import { renderWatchPanel, Viewer } from './watch.js?v=11';
 
 const STORE_KEY = 'planet-v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); } catch { return {}; } };
@@ -339,8 +339,8 @@ function showPlace(p) {
   state.place = p;
   globe?.setPlace(p);
   const date = daysAgoIso(1);
-  const img = h('img', { alt: 'Yesterday from orbit', src: snapshot({ lat: p.lat, lng: p.lng, date, spanKm: 120, w: 400, h: 220, layer: 'VIIRS_SNPP_CorrectedReflectance_TrueColor' }) });
-  const media = h('div', { class: 'pc-media' }, img, h('span', { class: 'pc-tag mono' }, 'YESTERDAY · NASA VIIRS'));
+  const img = h('img', { alt: 'Yesterday from orbit', src: snapshot({ lat: p.lat, lng: p.lng, date, spanKm: 120, w: 400, h: 220, layer: 'VIIRS_NOAA20_CorrectedReflectance_TrueColor' }) });
+  const media = h('div', { class: 'pc-media' }, img, h('span', { class: 'pc-tag mono' }, 'YESTERDAY · NOAA-20 VIIRS'));
   img.addEventListener('error', () => media.classList.add('broken'));
   const near = state.events
     .map((e) => ({ e, d: Math.hypot(e.lat - p.lat, (e.lng - p.lng) * Math.cos((p.lat * Math.PI) / 180)) }))
