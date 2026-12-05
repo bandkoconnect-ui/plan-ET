@@ -1,11 +1,11 @@
 // The globe: MapLibre GL in globe projection. Owns every map layer and turns clicks into
 // plain callbacks, so the rest of the app never touches MapLibre directly.
 
-import { BASES, OVERLAYS, gibsTiles, cat } from './data.js?v=14';
-import { THEMES } from './sites.js?v=14';
-import { nightGeoJSON } from './sun.js?v=14';
-import { registerNight, nightTiles } from './night.js?v=14';
-import { loadFleet, positionAt, groundTrack } from './satellites.js?v=14';
+import { BASES, OVERLAYS, gibsTiles, cat } from './data.js?v=15';
+import { THEMES } from './sites.js?v=15';
+import { nightGeoJSON, subsolar } from './sun.js?v=15';
+import { registerNight, nightTiles } from './night.js?v=15';
+import { loadFleet, positionAt, groundTrack } from './satellites.js?v=15';
 
 /** A colour pushed toward white, for the hot core of an event's light. */
 function lighten(hex, k = 0.55) {
@@ -368,7 +368,9 @@ export class Globe {
     const m = this.map;
     const home = this.homeView;
     m.setMinZoom(0);
-    m.jumpTo({ center: [home.center[0] + 70, home.center[1] - 10], zoom: 0, bearing: -25, pitch: 0 });
+    // Start over the sunlit side, then swing round to home: the day/night line sweeps past.
+    const sunLng = subsolar().lng;
+    m.jumpTo({ center: [sunLng, home.center[1] - 10], zoom: 0, bearing: -25, pitch: 0 });
     requestAnimationFrame(() => {
       m.flyTo({ center: home.center, zoom: this.fitZoom(), bearing: 0, padding: this.padding || {}, duration, curve: 1.2, easing: (t) => 1 - Math.pow(1 - t, 3), essential: true });
       m.once('moveend', () => { m.setMinZoom(0.6); this.h.onArrived?.(); });

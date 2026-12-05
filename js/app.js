@@ -2,19 +2,19 @@
 // Every way of choosing something (pin, list, search, link, ticker) goes through
 // selectEvent / openSite, so the globe, panels and address bar always agree.
 
-import { h, clear, icon, $ } from './dom.js?v=14';
-import { loadEvents, cat, relTime, fmtCoord, snapshot, spanFor, daysAgoIso, BASES, OVERLAYS } from './data.js?v=14';
-import { SITES, THEMES, siteYears } from './sites.js?v=14';
-import { Sheet, isPhone } from './sheet.js?v=14';
-import { Globe } from './globe.js?v=14';
-import { renderLivePanel, renderBrief, renderTicker, filterEvents } from './live.js?v=14';
-import { renderWatchPanel, Viewer, pickClearDay } from './watch.js?v=14';
+import { h, clear, icon, $ } from './dom.js?v=15';
+import { loadEvents, cat, relTime, fmtCoord, snapshot, spanFor, daysAgoIso, BASES, OVERLAYS } from './data.js?v=15';
+import { SITES, THEMES, siteYears } from './sites.js?v=15';
+import { Sheet, isPhone } from './sheet.js?v=15';
+import { Globe } from './globe.js?v=15';
+import { renderLivePanel, renderBrief, renderTicker, filterEvents } from './live.js?v=15';
+import { renderWatchPanel, Viewer, pickClearDay } from './watch.js?v=15';
 
 const STORE_KEY = 'planet-v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); } catch { return {}; } };
 const saved = load();
 const persist = () => {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify({ mine: state.mine, intro: true, hinted: !!saved.hinted, base: state.base, overlays: [...state.overlays] })); } catch { /* private mode */ }
+  try { localStorage.setItem(STORE_KEY, JSON.stringify({ mine: state.mine, intro: true, hinted: !!saved.hinted, base: state.base, overlays: [...state.overlays], seen: OVERLAYS.map((o) => o.id) })); } catch { /* private mode */ }
 };
 
 const state = {
@@ -24,7 +24,8 @@ const state = {
   theme: 'all', openId: null,
   mine: Array.isArray(saved.mine) ? saved.mine : [],
   base: saved.base || 'mosaic',
-  overlays: new Set(saved.overlays || OVERLAYS.filter((o) => o.on).map((o) => o.id)),
+  // Saved layer choices, plus any layer added since this visitor last came (it starts at its default).
+  overlays: new Set([...(saved.overlays || []), ...OVERLAYS.filter((o) => o.on && !(saved.seen || (saved.overlays ? ['night-shade', 'fires', 'rain', 'green', 'labels'] : [])).includes(o.id)).map((o) => o.id)]),
   place: null
 };
 const shared = [];

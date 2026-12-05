@@ -4,7 +4,7 @@
 //
 // Tiles are made in the browser from NASA GIBS images; nothing is precomputed or invented.
 
-import { subsolar } from './sun.js?v=14';
+import { subsolar } from './sun.js?v=15';
 
 const LIGHTS = 'https://gibs.earthdata.nasa.gov/wms/epsg3857/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1&LAYERS=VIIRS_Black_Marble&STYLES=&SRS=EPSG:3857&WIDTH=256&HEIGHT=256&FORMAT=image/png&TIME=2016-01-01&BBOX=';
 const R = 6378137;
