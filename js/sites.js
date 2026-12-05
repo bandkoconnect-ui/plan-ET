@@ -16,70 +16,70 @@ export const FIRST_YEAR = 2001;
 
 export const SITES = [
   {
-    id: 'rondonia', theme: 'forests', name: 'Rondônia', region: 'Brazil · Amazon',
+    id: 'rondonia', headline: 'Forest cut back along roads in a fishbone pattern', theme: 'forests', name: 'Rondônia', region: 'Brazil · Amazon',
     lat: -10.2, lng: -62.8, spanKm: 320, md: '07-28',
     story: 'One of the most heavily cleared parts of the Amazon. Roads cut into the forest, and side roads branch off them, leaving a pattern often called a fishbone.',
     look: 'Light-green and tan patches spreading out from straight lines through dark forest.',
     matters: 'The Amazon stores a vast amount of carbon and makes much of its own rain. Clearing past a tipping point could turn parts of it into dry savanna.'
   },
   {
-    id: 'mato-grosso', theme: 'forests', name: 'Mato Grosso', region: 'Brazil · forest edge',
+    id: 'mato-grosso', headline: 'Huge fields have pushed north into the forest', theme: 'forests', name: 'Mato Grosso', region: 'Brazil · forest edge',
     lat: -12.4, lng: -55.6, spanKm: 360, md: '07-20',
     story: 'Where the Amazon meets the farm belt. Large rectangular fields for soy and cattle have replaced forest and savanna over two decades.',
     look: 'Big, even rectangles growing into the darker green to the north.',
     matters: 'Global demand for soy and beef drives much of this. What we eat is connected to what this image looks like.'
   },
   {
-    id: 'santa-cruz', theme: 'forests', name: 'Santa Cruz lowlands', region: 'Bolivia',
+    id: 'santa-cruz', headline: 'Dry forest turned into planned farm blocks', theme: 'forests', name: 'Santa Cruz lowlands', region: 'Bolivia',
     lat: -17.1, lng: -62.3, spanKm: 300, md: '07-15',
     story: 'East of the city of Santa Cruz, dry forest has been turned into farmland in large planned blocks, including radial settlements shaped like wheels.',
     look: 'Geometric fields and round pinwheel shapes pushing into the forest.',
     matters: 'Tropical dry forests are among the most threatened forests on Earth, and they rarely make headlines.'
   },
   {
-    id: 'dubai', theme: 'cities', name: 'Dubai', region: 'United Arab Emirates',
+    id: 'dubai', headline: 'New islands and suburbs built on sea and sand', theme: 'cities', name: 'Dubai', region: 'United Arab Emirates',
     lat: 25.12, lng: 55.2, spanKm: 90, md: '01-18',
     story: 'A city that grew into the desert and out into the sea. Artificial islands, including the palm-shaped one, were built from dredged sand from the early 2000s.',
     look: 'New islands appearing on the coast and grey city spreading inland over the sand.',
     matters: 'Fast growth in hot places means more energy for cooling and more pressure on water, much of it from desalination.'
   },
   {
-    id: 'las-vegas', theme: 'cities', name: 'Las Vegas', region: 'United States',
+    id: 'las-vegas', headline: 'The city keeps spreading across the desert', theme: 'cities', name: 'Las Vegas', region: 'United States',
     lat: 36.15, lng: -115.15, spanKm: 80, md: '06-10',
     story: 'One of the fastest-growing cities in the United States, spreading across the desert valley, mostly as low-density suburbs.',
     look: 'The grey-green city edge creeping outward into tan desert.',
     matters: 'It depends on Lake Mead for most of its water. Pair this site with Lake Mead to see both sides of the story.'
   },
   {
-    id: 'pearl-river', theme: 'cities', name: 'Pearl River Delta', region: 'China · Shenzhen & Guangzhou',
+    id: 'pearl-river', headline: 'Separate cities have grown into one', theme: 'cities', name: 'Pearl River Delta', region: 'China · Shenzhen & Guangzhou',
     lat: 22.65, lng: 113.75, spanKm: 160, md: '12-20',
     story: 'One of the largest urban regions on Earth. Shenzhen grew from a small town into a megacity within a lifetime, and the cities around the delta have grown together.',
     look: 'Grey urban area merging between cities and land reclaimed along the coast.',
     matters: 'Most people now live in cities. How they grow decides a large share of the world’s future emissions.'
   },
   {
-    id: 'aral', theme: 'water', name: 'Aral Sea', region: 'Kazakhstan & Uzbekistan',
+    id: 'aral', headline: 'Most of the eastern basin is now desert', theme: 'water', name: 'Aral Sea', region: 'Kazakhstan & Uzbekistan',
     lat: 45.0, lng: 59.9, spanKm: 420, md: '08-20',
     story: 'Once one of the largest lakes in the world. The rivers feeding it were diverted for irrigation from the 1960s, and much of the lake has dried into desert.',
     look: 'Blue water giving way to pale salty ground, especially in the eastern basin.',
     matters: 'A clear example of how quickly people can drain a sea, and of the dust, salt and health problems left behind.'
   },
   {
-    id: 'urmia', theme: 'water', name: 'Lake Urmia', region: 'Iran',
+    id: 'urmia', headline: 'A salt lake that shrank, then swung back and forth', theme: 'water', name: 'Lake Urmia', region: 'Iran',
     lat: 37.7, lng: 45.4, spanKm: 200, md: '08-10',
     story: 'A large salt lake that shrank sharply from the late 1990s, linked to dams, irrigation and drought. Its level has gone up and down since.',
     look: 'The lake narrowing, with white salt flats and red algae colours at the edges.',
     matters: 'When salt lakes dry, wind lifts salt and dust onto farms and towns nearby.'
   },
   {
-    id: 'lake-mead', theme: 'water', name: 'Lake Mead', region: 'United States · Colorado River',
+    id: 'lake-mead', headline: 'Record low water in 2022, with a pale shoreline ring', theme: 'water', name: 'Lake Mead', region: 'United States · Colorado River',
     lat: 36.18, lng: -114.42, spanKm: 70, md: '07-05',
     story: 'The largest reservoir in the United States. Years of drought and heavy use drained it to record lows in 2022.',
     look: 'Arms of the lake thinning, with a pale ring of exposed shoreline.',
     matters: 'Tens of millions of people and huge areas of farmland depend on the Colorado River.'
   },
   {
-    id: 'jakobshavn', theme: 'ice', name: 'Sermeq Kujalleq', region: 'Greenland · Jakobshavn Glacier',
+    id: 'jakobshavn', headline: 'The ice front has pulled back inland', theme: 'ice', name: 'Sermeq Kujalleq', region: 'Greenland · Jakobshavn Glacier',
     lat: 69.18, lng: -49.9, spanKm: 140, md: '07-18',
     story: 'One of the fastest-flowing glaciers in the world. Its front has pulled back many kilometres, and it sheds icebergs into the fjord.',
     look: 'The bright ice front moving inland, and the fjord filled with broken ice.',

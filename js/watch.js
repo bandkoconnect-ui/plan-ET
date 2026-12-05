@@ -1,9 +1,9 @@
 // WATCH mode: slow change over years. A list of watch sites by theme, and the Viewer:
 // a before/after swipe and a year-by-year time-lapse from NASA's daily imagery.
 
-import { h, clear, icon } from './dom.js?v=5';
-import { snapshot, longDate, fmtCoord, worldview } from './data.js?v=5';
-import { THEMES, siteYears, shiftMd } from './sites.js?v=5';
+import { h, clear, icon } from './dom.js?v=6';
+import { snapshot, longDate, fmtCoord, worldview } from './data.js?v=6';
+import { THEMES, siteYears, shiftMd } from './sites.js?v=6';
 
 const THEME_ACTS = {
   forests: ['Choose wood and paper with credible forest certification', 'Eat less beef: cattle ranching is a leading driver of Amazon clearing', 'Back groups defending Indigenous land rights, which keep forests standing'],
@@ -41,16 +41,21 @@ export function renderWatchPanel(root, state, actions) {
     const years = siteYears(s);
     const t = THEMES[s.theme] || THEMES.mine;
     const last = years[years.length - 1];
-    const thumb = h('img', { alt: '', loading: 'lazy', src: snapshot({ lat: s.lat, lng: s.lng, date: `${last}-${s.md}`, spanKm: s.spanKm, w: 240, h: 150 }) });
-    const media = h('span', { class: 'site-media' }, thumb);
-    thumb.addEventListener('error', () => media.classList.add('broken'));
+    const first = years[0];
+    const half = (y) => {
+      const im = h('img', { alt: '', loading: 'lazy', src: snapshot({ lat: s.lat, lng: s.lng, date: `${y}-${s.md}`, spanKm: s.spanKm, w: 240, h: 150 }) });
+      im.addEventListener('load', () => media.classList.remove('shimmer'));
+      return im;
+    };
+    const media = h('span', { class: 'site-media split shimmer' },
+      h('span', { class: 'sm-a' }, half(first)), h('span', { class: 'sm-b' }, half(last)),
+      h('span', { class: 'sm-y l mono' }, String(first)), h('span', { class: 'sm-y r mono' }, String(last)));
     list.append(h('button', { class: `site${state.openId === s.id ? ' on' : ''}`, onclick: () => actions.openSite(s.id) },
       media,
       h('span', { class: 'site-body' },
         h('span', { class: 'chip sm', style: { '--c': t.color } }, t.label),
         h('span', { class: 'site-name' }, s.name),
-        h('span', { class: 'site-region' }, s.region),
-        h('span', { class: 'site-years mono' }, `${years[0]} → ${last}`)
+        h('span', { class: 'site-region' }, s.headline || s.region)
       )
     ));
   }
@@ -70,6 +75,7 @@ export class Viewer {
 
   open(site, { tab = 'compare', autoplay = false } = {}) {
     this.stop();
+    this.swept = false;
     this.autoplay = autoplay;
     this.site = site;
     this.md = site.md;
@@ -99,7 +105,8 @@ export class Viewer {
         h('button', { class: 'icon-btn', 'aria-label': 'Back to the globe', onclick: this.actions.closeSite }, icon('back')),
         h('div', { class: 'vt-title' },
           h('div', { class: 'vt-row' }, h('span', { class: 'chip', style: { '--c': t.color } }, t.label), h('span', { class: 'coord mono' }, fmtCoord(s.lat, s.lng))),
-          h('h2', {}, s.name, h('span', { class: 'vt-region' }, s.region))
+          h('h2', {}, s.name, h('span', { class: 'vt-region' }, s.region)),
+          s.headline ? h('p', { class: 'vt-headline' }, s.headline) : null
         ),
         h('div', { class: 'seg compact', role: 'tablist' },
           ['compare', 'timelapse'].map((k) => h('button', { class: `seg-btn${this.tab === k ? ' on' : ''}`, role: 'tab', 'aria-selected': String(this.tab === k), onclick: () => { this.tab = k; this.stop(); this.render(); } }, k === 'compare' ? 'Compare' : 'Time-lapse'))
@@ -138,7 +145,7 @@ export class Viewer {
         h('span', { class: 'ctl-arrow' }, '→'),
         h('label', { class: 'ctl' }, h('span', { class: 'ctl-l mono' }, 'After'), sel(this.b, (y) => { this.b = y; this.buildCompare(); })),
         h('span', { class: 'ctl-gap' }),
-        h('span', { class: 'mono dim' }, `${this.b - this.a} years apart`)
+        h('button', { class: 'btn postcard-btn', onclick: () => this.postcard() }, icon('share'), 'Postcard')
       );
     }
     this.playBtn = h('button', { class: 'play', 'aria-label': 'Play', onclick: () => (this.timer ? this.stop() : this.play()) }, icon('play'));
@@ -171,6 +178,18 @@ export class Viewer {
     st.addEventListener('pointermove', (ev) => drag && pos(ev));
     st.addEventListener('pointerup', () => { drag = false; });
     set(this.split);
+    st.classList.add('shimmer');
+    // A short reveal sweep the first time, so people see that it moves.
+    if (this.swept || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    this.swept = true;
+    const t0 = performance.now();
+    const sweep = (now) => {
+      if (drag || !st.isConnected) return;
+      const t = Math.min(1, (now - t0) / 2200);
+      set(50 + Math.sin(t * Math.PI * 2) * 32 * (1 - t * 0.3) * (t < 1 ? 1 : 0));
+      if (t < 1) requestAnimationFrame(sweep); else set(50);
+    };
+    setTimeout(() => requestAnimationFrame(sweep), 700);
   }
 
   buildTimelapse() {
@@ -191,20 +210,24 @@ export class Viewer {
       const done = () => {
         n++;
         if (this.loaded) this.loaded.textContent = n < this.frames.length ? `Loading ${n}/${this.frames.length}` : `${this.frames.length} years`;
+        if (this.loadBar) { this.loadBar.firstChild.style.width = `${(n / this.frames.length) * 100}%`; if (n >= this.frames.length) this.loadBar.classList.add('done'); }
         if (n >= this.frames.length) kick();
       };
       img.complete ? done() : (img.addEventListener('load', done, { once: true }), img.addEventListener('error', done, { once: true }));
     });
     this.yearTag = h('div', { class: 'year-tag mono' });
+    this.loadBar = h('div', { class: 'load-bar' }, h('i'));
+    st.classList.add('shimmer');
     this.tapHint = h('div', { class: 'tap-hint mono' }, 'Tap to play');
-    st.append(...this.frames, this.yearTag, this.tapHint, hudCorners());
+    st.append(...this.frames, this.yearTag, this.tapHint, this.loadBar, hudCorners());
     st.addEventListener('click', () => (this.timer ? this.stop() : this.play()));
     this.show(this.frame);
   }
 
   img(year, alt) {
-    const img = h('img', { src: this.url(year), alt: `${this.site.name}, ${alt}, ${year}`, draggable: 'false' });
+    const img = h('img', { crossorigin: 'anonymous', src: this.url(year), alt: `${this.site.name}, ${alt}, ${year}`, draggable: 'false' });
     img.addEventListener('error', () => img.classList.add('broken'));
+    img.addEventListener('load', () => this.stage?.classList.remove('shimmer'));
     return img;
   }
 
@@ -232,6 +255,56 @@ export class Viewer {
     if (this.playBtn) { this.playBtn.replaceChildren(icon('play')); this.playBtn.setAttribute('aria-label', 'Play'); }
   }
 
+  /** A shareable image: before and after side by side, with the place and the years. */
+  async postcard() {
+    const s = this.site;
+    const W = 1600, H = 1000, IW = 760, IH = 560, top = 250;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    const load = (y) => new Promise((res, rej) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = rej; im.src = this.url(y, IW, IH); });
+    this.actions.toast?.('Making your postcard…');
+    try {
+      await document.fonts?.ready;
+      const [a, b] = await Promise.all([load(this.a), load(this.b)]);
+      const bg = g.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#060A12'); bg.addColorStop(1, '#03050A');
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#FFB547'; g.font = '500 22px "JetBrains Mono", monospace';
+      g.fillText('PLANET · POSTCARD FROM ORBIT', 40, 64);
+      g.fillStyle = '#E8EEF4'; g.font = '600 64px Oxanium, sans-serif';
+      g.fillText(s.name, 40, 140);
+      g.fillStyle = '#A7B3C0'; g.font = '400 28px Inter, sans-serif';
+      g.fillText(s.headline || s.region, 40, 188);
+      [[a, this.a, 40], [b, this.b, 800]].forEach(([im, y, x]) => {
+        g.drawImage(im, x, top, IW, IH);
+        g.strokeStyle = 'rgba(160,200,230,.25)'; g.lineWidth = 2; g.strokeRect(x, top, IW, IH);
+        g.fillStyle = 'rgba(3,5,10,.75)'; g.fillRect(x + 20, top + 20, 120, 52);
+        g.fillStyle = y === this.b ? '#FFB547' : '#FFFFFF'; g.font = '500 30px "JetBrains Mono", monospace';
+        g.fillText(String(y), x + 38, top + 57);
+      });
+      g.fillStyle = '#6B7888'; g.font = '400 22px Inter, sans-serif';
+      g.fillText(`${s.region} · NASA MODIS Terra via NASA GIBS · ${this.b - this.a} years apart`, 40, 870);
+      g.fillStyle = '#FFB547'; g.font = '600 26px "JetBrains Mono", monospace';
+      g.fillText('THERE IS NO PLANET B', 40, 940);
+      g.fillStyle = '#5CE1E6'; g.font = '400 22px "JetBrains Mono", monospace';
+      const url = 'bandkoconnect-ui.github.io/plan-ET';
+      g.fillText(url, W - 40 - g.measureText(url).width, 940);
+      const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+      const name = `PlanET ${s.name} ${this.a}-${this.b}.png`.replace(/[^\p{L}\p{N} .-]/gu, '');
+      const file = new File([blob], name, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] }) && window.matchMedia('(max-width: 760px)').matches) {
+        await navigator.share({ files: [file], title: `${s.name} · PlanET` }).catch(() => {});
+      } else {
+        const a2 = document.createElement('a');
+        a2.href = URL.createObjectURL(blob); a2.download = name; a2.click();
+        setTimeout(() => URL.revokeObjectURL(a2.href), 4000);
+      }
+    } catch {
+      this.actions.toast?.('NASA did not send the images in time. Try again in a moment.');
+    }
+  }
+
   info(t) {
     const s = this.site;
     const acts = THEME_ACTS[s.theme] || THEME_ACTS.mine;
@@ -242,7 +315,8 @@ export class Viewer {
       sec('What helps', h('ul', { class: 'acts' }, acts.map((a) => h('li', {}, a)))),
       sec('Honest limits', h('p', { class: 'dim' }, 'Daily images at about 250 m per pixel, one day per year. Clouds, snow, smoke and season change how a place looks. PlanET does not measure area or loss; it lets you see it.')),
       h('div', { class: 'viewer-actions' },
-        h('button', { class: 'btn', onclick: this.actions.share }, icon('share'), 'Share'),
+        h('button', { class: 'btn', onclick: () => this.postcard() }, icon('compare'), 'Save postcard'),
+        h('button', { class: 'btn', onclick: this.actions.share }, icon('share'), 'Share link'),
         h('a', { class: 'btn', href: worldview(s.lat, s.lng, `${this.b}-${this.md}`, s.spanKm / 200), target: '_blank', rel: 'noopener' }, icon('external'), 'Worldview'),
         s.custom ? h('button', { class: 'btn ghost', onclick: () => this.actions.removeSite(s.id) }, icon('trash'), 'Remove') : null
       )

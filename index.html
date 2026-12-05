@@ -9,13 +9,24 @@
   <meta name="color-scheme" content="dark">
   <meta property="og:title" content="PlanET · Earth, live from orbit">
   <meta property="og:description" content="Live events and long-term change on Earth, seen by NASA satellites. No Planet B. No Planet C.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://bandkoconnect-ui.github.io/plan-ET/">
+  <meta property="og:image" content="https://bandkoconnect-ui.github.io/plan-ET/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://bandkoconnect-ui.github.io/plan-ET/assets/og.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="PlanET">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.css">
-  <link rel="stylesheet" href="css/planet.css?v=5">
+  <link rel="stylesheet" href="css/planet.css?v=6">
   <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
 </head>
 <body data-mode="live">
@@ -42,6 +53,7 @@
       </div>
       <button id="search-toggle" class="icon-btn only-mobile" aria-label="Search"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></span></button>
       <button id="layers-btn" class="icon-btn" aria-label="Map layers" aria-expanded="false"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg></span></button>
+      <button id="about-btn" class="icon-btn hide-mobile" aria-label="About PlanET"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></span></button>
       <div id="clock" class="clock mono" aria-label="Current time in UTC"></div>
     </div>
   </header>
@@ -60,6 +72,34 @@
   <div id="place" class="place-card" hidden></div>
   <div id="sitecard" class="place-card site-card" hidden></div>
   <div id="picker" class="picker" hidden></div>
+  <div id="tip" class="tip" hidden></div>
+  <div id="hint" class="hint-pill" role="status" hidden></div>
+
+  <div id="about" class="about" role="dialog" aria-modal="true" aria-labelledby="about-title" hidden>
+    <div class="about-card">
+      <button class="icon-btn about-close" aria-label="Close"><span class="ic"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>
+      <div class="eyebrow amber">About</div>
+      <h2 id="about-title" class="about-word">PLAN<b>ET</b></h2>
+      <p class="about-lede">Satellites watch the whole Earth every day. Almost nobody looks. PlanET turns that free NASA data into something anyone can read in a minute: what is happening now, and how it has changed.</p>
+      <div class="about-grid">
+        <div><h3 class="sec-t mono">Live</h3><p>Every open natural event NASA is tracking, with satellite images, honest notes on what is and is not known, and what helps.</p></div>
+        <div><h3 class="sec-t mono">Watch</h3><p>Twenty-five years of the same places from the same satellite. Swipe before and after, play the years, save a postcard.</p></div>
+      </div>
+      <h3 class="sec-t mono">Where the data comes from</h3>
+      <ul class="about-list">
+        <li><strong>NASA EONET</strong>: natural events reported by fire, weather and volcano agencies</li>
+        <li><strong>NASA GIBS</strong>: daily MODIS and VIIRS satellite imagery, fires, rain, vegetation, city lights</li>
+        <li><strong>Esri World Imagery</strong>: the sharp base map · <strong>OpenStreetMap / Photon</strong>: place search</li>
+      </ul>
+      <h3 class="sec-t mono">Honest limits</h3>
+      <p class="dim">Daily images are about 250 m per pixel and can be cloudy. EONET is a curated feed, not news. PlanET shows what satellites saw; it does not measure damage or loss. No account, no tracking: your places stay in your browser.</p>
+      <div class="about-actions">
+        <button class="btn primary" data-go="aral">See 25 years of the Aral Sea</button>
+        <a class="btn" href="https://github.com/bandkoconnect-ui/plan-ET" target="_blank" rel="noopener">Source</a>
+      </div>
+      <p class="about-foot mono">Designed and built by Bhagyashree Parchure · There is no Planet B. Or C.</p>
+    </div>
+  </div>
 
   <div class="map-ctrls">
     <button id="zoom-in" class="icon-btn" aria-label="Zoom in"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></button>
@@ -84,11 +124,14 @@
         <div class="im"><span class="mode-dot live"></span><div><strong>Live</strong><span>What is happening on the planet right now: fires, storms, floods, volcanoes, ice.</span></div></div>
         <div class="im"><span class="mode-dot watch"></span><div><strong>Watch</strong><span>How it is changing, year after year: forests, cities, ice and water since 2001.</span></div></div>
       </div>
-      <button id="intro-enter" class="btn primary big">Enter PlanET</button>
+      <div class="intro-ctas">
+        <button id="intro-wow" class="btn primary big">See 25 years in 10 seconds</button>
+        <button id="intro-enter" class="btn big ghost-light">Explore the live planet</button>
+      </div>
       <p class="intro-foot mono">There is no Planet B. Or C.</p>
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=5"></script>
+  <script type="module" src="js/app.js?v=6"></script>
 </body>
 </html>

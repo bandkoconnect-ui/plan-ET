@@ -1,9 +1,9 @@
 // The globe: MapLibre GL in globe projection. Owns every map layer and turns clicks into
 // plain callbacks, so the rest of the app never touches MapLibre directly.
 
-import { BASES, OVERLAYS, gibsTiles, cat } from './data.js?v=5';
-import { THEMES } from './sites.js?v=5';
-import { nightGeoJSON } from './sun.js?v=5';
+import { BASES, OVERLAYS, gibsTiles, cat } from './data.js?v=6';
+import { THEMES } from './sites.js?v=6';
+import { nightGeoJSON } from './sun.js?v=6';
 
 const ESRI_IMAGERY = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 const ESRI_LABELS = 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}';
@@ -76,7 +76,7 @@ export class Globe {
 
     // Night side, place names, then data layers above.
     m.addSource('night', { type: 'geojson', data: nightGeoJSON() });
-    m.addLayer({ id: 'night-shade', type: 'fill', source: 'night', paint: { 'fill-color': '#000814', 'fill-opacity': 0.45, 'fill-antialias': false } });
+    m.addLayer({ id: 'night-shade', type: 'fill', source: 'night', paint: { 'fill-color': '#000814', 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 0, 0.45, 3, 0.3, 4.5, 0], 'fill-antialias': false } });
     m.addSource('labels', { type: 'raster', tiles: [ESRI_LABELS], tileSize: 256, maxzoom: 19 });
     m.addLayer({ id: 'labels', type: 'raster', source: 'labels', paint: { 'raster-opacity': 0.8 } });
 
@@ -95,7 +95,7 @@ export class Globe {
     m.addSource('events', { type: 'geojson', data: EMPTY });
     m.addLayer({ id: 'ev-glow', type: 'circle', source: 'events', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, 7, 6, 14], 'circle-color': ['get', 'color'], 'circle-opacity': 0.22, 'circle-blur': 0.8 } });
     m.addLayer({ id: 'ev-pulse', type: 'circle', source: 'events', filter: ['==', ['get', 'recent'], 1], paint: { 'circle-radius': 6, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': ['get', 'color'], 'circle-stroke-width': 1.2, 'circle-stroke-opacity': 0.5 } });
-    m.addLayer({ id: 'ev-dot', type: 'circle', source: 'events', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, 2.6, 6, 5], 'circle-color': ['get', 'color'], 'circle-stroke-color': '#03050A', 'circle-stroke-width': 0.8 } });
+    m.addLayer({ id: 'ev-dot', type: 'circle', source: 'events', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 0, ['case', ['==', ['get', 'recent'], 1], 3.6, 2.4], 6, ['case', ['==', ['get', 'recent'], 1], 6.5, 4.5]], 'circle-color': ['get', 'color'], 'circle-stroke-color': '#03050A', 'circle-stroke-width': 0.8 } });
     m.addLayer({ id: 'ev-sel', type: 'circle', source: 'events', filter: ['==', ['get', 'id'], ''], paint: { 'circle-radius': 13, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 1.5 } });
 
     // Searched / clicked place
@@ -119,7 +119,9 @@ export class Globe {
       const hits = m.queryRenderedFeatures(e.point, { layers: hitLayers() });
       m.getCanvas().style.cursor = hits.length ? 'pointer' : '';
       this.h.onMove?.(e.lngLat);
+      this.h.onHover?.(hits.length ? hits[0].properties.id : null, e.point);
     });
+    m.getCanvas().addEventListener('mouseleave', () => this.h.onHover?.(null));
     m.on('click', (e) => {
       const pad = 9;
       const box = [[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]];

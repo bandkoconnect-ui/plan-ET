@@ -2,32 +2,33 @@
 // Every way of choosing something (pin, list, search, link, ticker) goes through
 // selectEvent / openSite, so the globe, panels and address bar always agree.
 
-import { h, clear, icon, $ } from './dom.js?v=5';
-import { loadEvents, cat, relTime, fmtCoord, snapshot, spanFor, daysAgoIso, BASES, OVERLAYS } from './data.js?v=5';
-import { SITES, THEMES, siteYears } from './sites.js?v=5';
-import { Sheet, isPhone } from './sheet.js?v=5';
-import { Globe } from './globe.js?v=5';
-import { renderLivePanel, renderBrief, renderTicker, filterEvents } from './live.js?v=5';
-import { renderWatchPanel, Viewer } from './watch.js?v=5';
+import { h, clear, icon, $ } from './dom.js?v=6';
+import { loadEvents, cat, relTime, fmtCoord, snapshot, spanFor, daysAgoIso, BASES, OVERLAYS } from './data.js?v=6';
+import { SITES, THEMES, siteYears } from './sites.js?v=6';
+import { Sheet, isPhone } from './sheet.js?v=6';
+import { Globe } from './globe.js?v=6';
+import { renderLivePanel, renderBrief, renderTicker, filterEvents } from './live.js?v=6';
+import { renderWatchPanel, Viewer } from './watch.js?v=6';
 
 const STORE_KEY = 'planet-v1';
 const load = () => { try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); } catch { return {}; } };
 const saved = load();
 const persist = () => {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify({ mine: state.mine, intro: true, base: state.base, overlays: [...state.overlays] })); } catch { /* private mode */ }
+  try { localStorage.setItem(STORE_KEY, JSON.stringify({ mine: state.mine, intro: true, hinted: !!saved.hinted, base: state.base, overlays: [...state.overlays] })); } catch { /* private mode */ }
 };
 
 const state = {
   mode: 'live',
   events: [], loading: true, loadError: null, cached: false, loadedAt: null,
-  windowId: '7', catId: null, selectedId: null,
+  windowId: '30', catId: null, selectedId: null,
   theme: 'all', openId: null,
   mine: Array.isArray(saved.mine) ? saved.mine : [],
   base: saved.base || 'mosaic',
   overlays: new Set(saved.overlays || OVERLAYS.filter((o) => o.on).map((o) => o.id)),
   place: null
 };
-const allSites = () => [...SITES, ...state.mine];
+const shared = [];
+const allSites = () => [...SITES, ...state.mine, ...shared];
 const mobile = isPhone;
 
 /* ---------- elements ---------- */
@@ -35,7 +36,7 @@ const mobile = isPhone;
 const el = {
   panel: $('#panel'), panelBody: $('#panel-body'), brief: $('#brief'), viewer: $('#viewer'), ticker: $('#ticker'),
   layers: $('#layers'), search: $('#search'), results: $('#results'), clock: $('#clock'), coords: $('#coords'),
-  place: $('#place'), sitecard: $('#sitecard'), peek: $('#peek'), picker: $('#picker'), toast: $('#toast'), intro: $('#intro'), modeBtns: [...document.querySelectorAll('[data-mode]')]
+  place: $('#place'), sitecard: $('#sitecard'), tip: $('#tip'), about: $('#about'), hint: $('#hint'), peek: $('#peek'), picker: $('#picker'), toast: $('#toast'), intro: $('#intro'), modeBtns: [...document.querySelectorAll('[data-mode]')]
 };
 
 /* ---------- phone sheets ---------- */
@@ -87,6 +88,7 @@ const globe = window.maplibregl ? new Globe($('#globe'), {
   onSite: (id) => (id === state.openId ? openViewer('compare') : focusSite(id)),
   onEmpty: (ll) => showPlace({ lng: ll.lng, lat: ll.lat, name: null }),
   onMove: (ll) => { el.coords.textContent = fmtCoord(ll.lat, ll.lng); },
+  onHover: (id, pt) => showTip(id, pt),
   onTileError: (id) => {
     const def = [...BASES, ...OVERLAYS].find((d) => `gibs-${d.id}` === id);
     if (def) toast(`${def.label}: NASA has no imagery for this layer right now.`);
@@ -117,11 +119,13 @@ function updatePadding() {
 const liveActions = {
   setWindow: (id) => { state.windowId = id; renderPanel(); syncEvents(); },
   setCat: (id) => { state.catId = id; renderPanel(); syncEvents(); },
-  selectEvent: (id) => selectEvent(id)
+  selectEvent: (id) => selectEvent(id),
+  about: () => openAbout()
 };
 const watchActions = {
   setTheme: (t) => { state.theme = t; renderPanel(); },
-  openSite: (id) => focusSite(id)
+  openSite: (id) => focusSite(id),
+  about: () => openAbout()
 };
 
 function renderPanel() {
@@ -135,6 +139,7 @@ function renderPanel() {
 
 function renderPeek() {
   clear(el.peek);
+  el.peek.setAttribute('aria-expanded', String(panelSheet.state !== 'min'));
   if (state.mode === 'live') {
     const n = filterEvents(state.events, { windowId: state.windowId, catId: state.catId }).length;
     el.peek.append(
@@ -181,7 +186,7 @@ const briefActions = {
   share: () => share(),
   watchEvent: (e) => {
     const c = cat(e.catId);
-    addMine({ name: e.title, region: `From a live ${c.short.toLowerCase()} event`, lat: e.lat, lng: e.lng, spanKm: Math.max(80, Math.min(400, spanFor(e.catId) * 2)), md: e.last.slice(5, 10), story: `You started watching this place from a live NASA event: “${e.title}”. Step through the years to see what this area looked like before, and come back to see what happens next.` });
+    addMine({ open: 'compare', headline: `What this place looked like before the ${c.short.toLowerCase()}`, name: e.title, region: `From a live ${c.short.toLowerCase()} event`, lat: e.lat, lng: e.lng, spanKm: Math.max(80, Math.min(400, spanFor(e.catId) * 2)), md: e.last.slice(5, 10), story: `You started watching this place from a live NASA event: “${e.title}”. Step through the years to see what this area looked like before, and come back to see what happens next.` });
   }
 };
 
@@ -190,12 +195,13 @@ function selectEvent(id, { fly = true, write = true } = {}) {
   if (!e) return;
   if (state.mode !== 'live') setMode('live', { silent: true });
   state.selectedId = id;
-  hidePlace(); hidePicker();
+  hidePlace(); hidePicker(); hideHint();
   el.brief.hidden = false;
   document.body.classList.add('has-brief');
   briefSheet.set('half', { silent: true });
   renderBrief(el.brief, e, briefActions);
   el.brief.querySelector('.brief-scroll')?.scrollTo(0, 0);
+  if (!mobile()) el.brief.querySelector('.brief-title')?.focus({ preventScroll: true });
   globe?.select(e);
   renderPanel();
   updatePadding();
@@ -223,6 +229,7 @@ function closeBrief({ keepHash = false } = {}) {
 const viewer = new Viewer(el.viewer, {
   closeSite: () => closeViewer(),
   share: () => share(),
+  toast: (m) => toast(m),
   removeSite: (id) => {
     state.mine = state.mine.filter((s) => s.id !== id);
     persist();
@@ -310,14 +317,17 @@ function closeSite({ keepHash = false } = {}) {
   if (!keepHash) writeHash();
 }
 
+const MINE_DEFAULTS = { theme: 'mine', custom: true, firstYear: 2001, look: 'Changes in colour and shape between years: new fields, bare ground, water lines or city edges.', matters: 'The planet changes one place at a time. Watching a place you care about is how you notice.' };
 function addMine(p) {
-  const site = { id: `my-${Date.now().toString(36)}`, theme: 'mine', custom: true, firstYear: 2001, look: 'Changes in colour and shape between years: new fields, bare ground, water lines or city edges.', matters: 'The planet changes one place at a time. Watching a place you care about is how you notice.', ...p };
+  const { open, ...rest } = p;
+  const site = { id: `my-${Date.now().toString(36)}`, ...MINE_DEFAULTS, ...rest };
   state.mine.push(site);
   persist();
   globe?.setSites(allSites());
   state.theme = 'mine';
   setMode('watch', { silent: true });
   focusSite(site.id);
+  if (open) openViewer(open);
   toast('Added to your places. It is saved in this browser.');
 }
 
@@ -468,7 +478,7 @@ function renderLayers() {
         h('span', { class: 'switch' }, h('i'))
       );
     }),
-    h('p', { class: 'fine' }, 'All imagery is free and public: NASA GIBS and Esri. Daily NASA layers can have clouds or gaps.')
+    h('p', { class: 'fine' }, 'All imagery is free and public: NASA GIBS and Esri. Daily NASA layers can have clouds or gaps. ', h('button', { class: 'text-link', onclick: openAbout }, 'About PlanET'))
   );
 }
 function toggleLayers(force) {
@@ -483,13 +493,17 @@ function toggleLayers(force) {
 function writeHash() {
   let hash = `#${state.mode}`;
   if (state.mode === 'live' && state.selectedId) hash += `/e/${encodeURIComponent(state.selectedId)}`;
-  if (state.mode === 'watch' && state.openId && !state.openId.startsWith('my-')) hash += `/s/${encodeURIComponent(state.openId)}`;
+  if (state.mode === 'watch' && state.openId) {
+    const s = allSites().find((x) => x.id === state.openId);
+    if (s && s.custom) hash += `/p/${s.lat.toFixed(3)},${s.lng.toFixed(3)},${Math.round(s.spanKm)},${s.md}/${encodeURIComponent(s.name.slice(0, 80))}`;
+    else if (s) hash += `/s/${encodeURIComponent(state.openId)}`;
+  }
   if (location.hash !== hash) history.replaceState(null, '', hash);
 }
 
 function readHash() {
-  const [mode, kind, id] = location.hash.replace(/^#/, '').split('/');
-  return { mode: mode === 'watch' ? 'watch' : 'live', kind, id: id ? decodeURIComponent(id) : null };
+  const [mode, kind, id, name] = location.hash.replace(/^#/, '').split('/');
+  return { mode: mode === 'watch' ? 'watch' : 'live', kind, id: id ? decodeURIComponent(id) : null, name: name ? decodeURIComponent(name) : '' };
 }
 
 function share() {
@@ -516,7 +530,7 @@ function tickClock() {
 }
 
 function intro() {
-  if (saved.intro) { el.intro.remove(); return; }
+  if (saved.intro) { el.intro.remove(); setTimeout(showHint, 2500); return; }
   document.body.classList.add('intro-on');
   const enter = () => {
     el.intro.classList.add('leaving');
@@ -524,9 +538,53 @@ function intro() {
     persist();
     setTimeout(() => el.intro.remove(), 900);
   };
-  $('#intro-enter').addEventListener('click', enter);
+  $('#intro-enter').addEventListener('click', () => { enter(); setTimeout(showHint, 1200); });
+  $('#intro-wow').addEventListener('click', () => {
+    enter();
+    saved.hinted = true;
+    focusSite('aral');
+    setTimeout(() => openViewer('timelapse', true), 1600);
+  });
   el.intro.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === 'Escape') enter(); });
   $('#intro-enter').focus();
+}
+
+/* ---------- hover tooltip (desktop) ---------- */
+
+function showTip(id, pt) {
+  if (!id || mobile() || state.mode !== 'live') { el.tip.hidden = true; return; }
+  const e = state.events.find((x) => x.id === id);
+  if (!e) { el.tip.hidden = true; return; }
+  const c = cat(e.catId);
+  clear(el.tip).append(h('span', { class: 'fi-dot', style: { background: c.color } }), h('span', { class: 'tip-t' }, e.title), h('span', { class: 'mono dim' }, relTime(e.last)));
+  el.tip.hidden = false;
+  el.tip.style.left = `${pt.x + 16}px`;
+  el.tip.style.top = `${pt.y - 12}px`;
+}
+
+/* ---------- about ---------- */
+
+function openAbout() {
+  toggleLayers(false);
+  el.about.hidden = false;
+  el.about.querySelector('.about-close')?.focus();
+}
+function closeAbout() { el.about.hidden = true; }
+
+/* ---------- first-visit hint ---------- */
+
+function showHint() {
+  if (saved.hinted) return;
+  const text = mobile() ? 'Tap a glowing dot to open its story, or pull the bar up for the list' : 'Tap a glowing dot to open its story. Try Watch for 25 years of change.';
+  clear(el.hint).append(h('span', { class: 'live-dot' }), h('span', {}, text), h('button', { class: 'hint-x', 'aria-label': 'Dismiss hint', onclick: hideHint }, icon('close', 'ic sm')));
+  el.hint.hidden = false;
+  setTimeout(hideHint, 9000);
+}
+function hideHint() {
+  if (el.hint.hidden) return;
+  el.hint.hidden = true;
+  saved.hinted = true;
+  try { const d = load(); d.hinted = true; localStorage.setItem(STORE_KEY, JSON.stringify({ ...d, ...JSON.parse(localStorage.getItem(STORE_KEY) || '{}'), hinted: true })); } catch { /* ignore */ }
 }
 
 /* ---------- wiring ---------- */
@@ -545,10 +603,13 @@ $('#zoom-in').addEventListener('click', () => globe?.zoomBy(1));
 $('#zoom-out').addEventListener('click', () => globe?.zoomBy(-1));
 $('#home').addEventListener('click', () => { closeBrief(); closeSite(); hidePlace(); globe?.home(); });
 window.addEventListener('resize', sheetVar);
+$('#about-btn')?.addEventListener('click', openAbout);
+el.about.addEventListener('click', (ev) => { if (ev.target === el.about || ev.target.closest('.about-close')) closeAbout(); });
+el.about.querySelector('[data-go=aral]')?.addEventListener('click', () => { closeAbout(); focusSite('aral'); });
 $('.brand').addEventListener('click', (ev) => { ev.preventDefault(); closeBrief(); closeSite(); hidePlace(); globe?.home(); });
 document.addEventListener('keydown', (ev) => {
   if (ev.target.matches('input, select, textarea')) return;
-  if (ev.key === 'Escape') { if (!el.layers.hidden) toggleLayers(false); else if (!el.picker.hidden) hidePicker(); else if (!el.place.hidden) hidePlace(); else if (!el.brief.hidden) closeBrief(); else if (!el.viewer.hidden) closeViewer(); else if (!el.sitecard.hidden) closeSite(); }
+  if (ev.key === 'Escape') { if (!el.about.hidden) closeAbout(); else if (!el.layers.hidden) toggleLayers(false); else if (!el.picker.hidden) hidePicker(); else if (!el.place.hidden) hidePlace(); else if (!el.brief.hidden) closeBrief(); else if (!el.viewer.hidden) closeViewer(); else if (!el.sitecard.hidden) closeSite(); }
   if (ev.key === '/') { ev.preventDefault(); el.search.focus(); }
   if (ev.key === 'l' || ev.key === 'L') setMode('live');
   if (ev.key === 'w' || ev.key === 'W') setMode('watch');
@@ -571,10 +632,21 @@ async function boot() {
   if (globe && !(route.kind && route.id)) globe.ready.then(() => globe.startSpin());
 
   sheetVar();
+  if (route.mode === 'watch' && route.kind === 'p' && route.id) {
+    const [lat, lng, span, md] = route.id.split(',');
+    if (Number.isFinite(+lat) && Number.isFinite(+lng) && /^\d\d-\d\d$/.test(md || '')) {
+      const site = { ...MINE_DEFAULTS, custom: false, id: `shared-${lat},${lng}`, name: route.name || `Point ${fmtCoord(+lat, +lng)}`, region: 'A place someone shared with you', lat: +lat, lng: +lng, spanKm: Math.max(20, Math.min(600, +span || 120)), md, story: 'Someone shared this place with you. Step through the years to see how it has changed since 2001.' };
+      shared.push(site);
+      globe?.setSites(allSites());
+      route.kind = 's'; route.id = site.id;
+    }
+  }
   if (route.mode === 'watch' && route.kind === 's' && route.id) globe ? globe.ready.then(() => focusSite(route.id, { write: false })) : focusSite(route.id, { write: false });
 
   const res = await loadEvents();
   Object.assign(state, { events: res.events, loading: false, loadError: res.error || null, cached: res.cached, loadedAt: res.at });
+  // A quiet month should not look like an empty planet: widen to every open event.
+  if (filterEvents(res.events, { windowId: state.windowId, catId: null }).length < 8) state.windowId = 'all';
   syncEvents();
   renderPanel();
   renderTicker(el.ticker, res.events, (id) => selectEvent(id));
