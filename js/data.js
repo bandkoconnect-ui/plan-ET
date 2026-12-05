@@ -140,7 +140,8 @@ const R = 6378137;
 const mx = (lng) => (R * lng * Math.PI) / 180;
 const my = (lat) => R * Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(85, lat)) * Math.PI) / 360));
 
-/** One still satellite image centred on a point, spanning about spanKm on the ground. */
+/** One still satellite image centred on a point, spanning about spanKm on the ground.
+ *  Today's daily composite is still being built, so today falls back to yesterday. */
 export function snapshot({ lat, lng, date, spanKm = 200, w = 640, h = 400, layer = 'MODIS_Terra_CorrectedReflectance_TrueColor' }) {
   const stretch = 1 / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
   const hw = (spanKm * 1000 * stretch) / 2;
@@ -149,7 +150,7 @@ export function snapshot({ lat, lng, date, spanKm = 200, w = 640, h = 400, layer
   const p = new URLSearchParams({
     SERVICE: 'WMS', REQUEST: 'GetMap', VERSION: '1.1.1', LAYERS: layer, STYLES: '', SRS: 'EPSG:3857',
     BBOX: [x - hw, y - hh, x + hw, y + hh].map((n) => n.toFixed(0)).join(','),
-    WIDTH: String(w), HEIGHT: String(h), FORMAT: 'image/jpeg', TIME: date > todayIso() ? todayIso() : date
+    WIDTH: String(w), HEIGHT: String(h), FORMAT: 'image/jpeg', TIME: date >= todayIso() ? daysAgoIso(1) : date
   });
   return `${GIBS_WMS}?${p.toString().replace(/%2C/g, ',')}`;
 }
